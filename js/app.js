@@ -3,7 +3,7 @@
 
   // ==================== DATOS ====================
   // Todo se guarda en una sola llave de localStorage:
-  //   dias:        { "2026-10-23": { animo, animoNota, entrada, salida, gym, gymNota, peso, habitos: { id: true } } }
+  //   dias:        { "2026-10-23": { animo, animoNota, diario, entrada, salida, gym, gymNota, peso, habitos: { id: true } } }
   //   movimientos: [ { id, fecha, tipo: "ingreso"|"gasto", monto, categoria, nota } ]
   //   config:      { habitos: [{id, nombre}], catGasto: [...], catIngreso: [...], presupuestos: { cat: monto } }
   const STORAGE_KEY = "miRegistro_v1";
@@ -116,7 +116,7 @@
   // Guarda un cambio en el día; si el día queda vacío, lo borra para no acumular basura.
   function setDia(fecha, cambios) {
     const dia = Object.assign({ habitos: {} }, datos.dias[fecha], cambios);
-    const vacio = !dia.animo && !dia.animoNota && !dia.entrada && !dia.salida &&
+    const vacio = !dia.animo && !dia.animoNota && !dia.diario && !dia.entrada && !dia.salida &&
       !dia.gym && !dia.gymNota && !dia.peso && !Object.values(dia.habitos).some(Boolean);
     if (vacio) delete datos.dias[fecha];
     else datos.dias[fecha] = dia;
@@ -279,6 +279,10 @@
     });
     $("animo-nota").value = dia.animoNota || "";
 
+    // Diario
+    $("diario").value = dia.diario || "";
+    infoDiario();
+
     // Trabajo
     $("trabajo-entrada").value = dia.entrada || "";
     $("trabajo-salida").value = dia.salida || "";
@@ -314,6 +318,16 @@
     renderCategoriasSelect();
     renderMovimientosDia();
     renderMusica();
+  }
+
+  function contarPalabras(texto) {
+    const t = (texto || "").trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+
+  function infoDiario() {
+    const n = contarPalabras($("diario").value);
+    $("diario-info").textContent = n ? n + (n === 1 ? " palabra" : " palabras") + " · se guarda solo" : "";
   }
 
   function renderCategoriasSelect() {
@@ -368,6 +382,10 @@
   // Los campos de texto se guardan mientras escribes.
   $("animo-nota").addEventListener("input", function (e) {
     setDia(fechaActual, { animoNota: e.target.value });
+  });
+  $("diario").addEventListener("input", function (e) {
+    setDia(fechaActual, { diario: e.target.value.trim() ? e.target.value : "" });
+    infoDiario();
   });
   $("trabajo-entrada").addEventListener("change", function (e) {
     setDia(fechaActual, { entrada: e.target.value });
@@ -513,6 +531,25 @@
 
     const msMusica = fechas.reduce(function (s, f) { return s + (datos.musica.porDia[f] || 0); }, 0);
     $("sem-musica").textContent = msMusica ? "Música: ≈ " + formatoHoras(msMusica / 3600000) : "";
+
+    // Entradas del diario de la semana.
+    const ulDiario = $("sem-diario");
+    ulDiario.innerHTML = "";
+    fechas.forEach(function (f, i) {
+      const texto = (getDia(f).diario || "").trim();
+      if (!texto) return;
+      const li = el("li", {}, [
+        el("strong", { textContent: DIAS_SEMANA[i] + " " + textoAFecha(f).getDate() }),
+        el("p", { textContent: texto.length > 180 ? texto.slice(0, 180).trim() + "…" : texto })
+      ]);
+      li.addEventListener("click", function () {
+        fechaActual = f;
+        mostrarTab("hoy");
+        $("diario").scrollIntoView({ block: "center" });
+      });
+      ulDiario.append(li);
+    });
+    $("sem-diario-vacio").hidden = ulDiario.children.length > 0;
 
     const ulHab = $("sem-habitos");
     ulHab.innerHTML = "";
@@ -858,7 +895,7 @@
   $("btn-csv-dias").addEventListener("click", function () {
     const habitos = datos.config.habitos;
     const filas = [["Fecha", "Día", "Ánimo (1-5)", "Nota ánimo", "Entrada", "Salida", "Horas",
-      "Gimnasio", "Qué hiciste", "Peso (kg)", "Música (min, aprox.)"].concat(habitos.map(function (h) { return h.nombre; }))];
+      "Gimnasio", "Qué hiciste", "Peso (kg)", "Música (min, aprox.)", "Diario"].concat(habitos.map(function (h) { return h.nombre; }))];
     // Días con algún dato, o solo con música escuchada.
     const todas = Object.keys(Object.assign({}, datos.dias, datos.musica.porDia)).sort();
     todas.forEach(function (f) {
@@ -868,7 +905,7 @@
       filas.push([
         f, DIAS_SEMANA[(textoAFecha(f).getDay() + 6) % 7], d.animo || "", d.animoNota || "",
         d.entrada || "", d.salida || "", h ? h.toFixed(2) : "",
-        d.gym ? "Sí" : "", d.gymNota || "", d.peso || "", ms ? Math.round(ms / 60000) : ""
+        d.gym ? "Sí" : "", d.gymNota || "", d.peso || "", ms ? Math.round(ms / 60000) : "", d.diario || ""
       ].concat(habitos.map(function (hab) { return d.habitos[hab.id] ? "Sí" : ""; })));
     });
     descargar("kuma-day-dias-" + hoy() + ".csv", armarCsv(filas), "text/csv");

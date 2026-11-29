@@ -270,3 +270,11 @@ textarea { resize: vertical; }
 code { font-size: 0.85rem; word-break: break-all; background: var(--fondo); padding: 2px 4px; border-radius: 4px; }
 #spot-conectar, #spot-desconectar { display: block; width: 100%; }
 #spot-conectar[hidden], #spot-desconectar[hidden] { display: none; }
+
+/* Diario */
+.diario-texto { min-height: 160px; line-height: 1.5; }
+.diario-lista { list-style: none; padding: 0; margin: 0; }
+.diario-lista li { padding: 10px 0; border-bottom: 1px solid var(--borde); cursor: pointer; }
+.diario-lista li:last-child { border-bottom: none; }
+.diario-lista strong { color: var(--principal); font-size: 0.9rem; }
+.diario-lista p { margin: 4px 0 0; white-space: pre-line; }

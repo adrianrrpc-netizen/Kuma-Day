@@ -1,7 +1,7 @@
 // Guarda los archivos de la app en el celular para que abra sin internet.
 // IMPORTANTE: cada vez que cambies algún archivo de la app, sube este número (v2, v3...)
 // para que el celular descargue la versión nueva.
-const VERSION = "kuma-day-v7";
+const VERSION = "kuma-day-v8";
 
 const ARCHIVOS = [
   "./",

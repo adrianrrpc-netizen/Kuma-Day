@@ -35,6 +35,12 @@
     </div>
 
     <div class="card">
+      <h2>Diario</h2>
+      <textarea id="diario" class="diario-texto" rows="7" placeholder="Querido diario... ¿Qué pasó hoy? ¿Qué aprendiste? ¿Qué agradeces?"></textarea>
+      <p class="hint" id="diario-info"></p>
+    </div>
+
+    <div class="card">
       <h2>Trabajo</h2>
       <div class="fila">
         <label>Entrada <input type="time" id="trabajo-entrada"></label>
@@ -138,6 +144,12 @@
       <p class="hint">Toca un día para abrirlo.</p>
     </div>
 
+    <div class="card">
+      <h2>Diario</h2>
+      <ul class="diario-lista" id="sem-diario"></ul>
+      <p class="hint" id="sem-diario-vacio">No escribiste en tu diario esta semana.</p>
+    </div>
+
   </section>
 
   <!-- ==================== MES ==================== -->
@@ -236,7 +248,7 @@
       <h2>Exportar a Excel</h2>
       <p class="hint">Descarga archivos .csv que se abren directo en Excel.</p>
       <button type="button" class="btn" id="btn-csv-movimientos">Ingresos y gastos</button>
-      <button type="button" class="btn" id="btn-csv-dias">Días (ánimo, trabajo, gym, hábitos, peso)</button>
+      <button type="button" class="btn" id="btn-csv-dias">Días (ánimo, diario, trabajo, gym, hábitos, peso)</button>
     </div>
 
     <div class="card">
@@ -252,7 +264,7 @@
 
     <div class="card card-peligro">
       <h2>Reiniciar datos</h2>
-      <p class="hint">Borra todos tus registros (ánimo, trabajo, gym, hábitos, dinero y música) y regresa los hábitos, categorías y presupuestos a como venían al instalar. La conexión con Spotify no se toca. No se puede deshacer: descarga un respaldo antes.</p>
+      <p class="hint">Borra todos tus registros (ánimo, diario, trabajo, gym, hábitos, dinero y música) y regresa los hábitos, categorías y presupuestos a como venían al instalar. La conexión con Spotify no se toca. No se puede deshacer: descarga un respaldo antes.</p>
       <button type="button" class="btn btn-peligro" id="btn-reiniciar">Reiniciar datos</button>
     </div>
 
