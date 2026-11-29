@@ -1179,6 +1179,19 @@
   // El service worker permite instalar la app y usarla sin internet.
   // Solo funciona cuando la app se sirve desde https (GitHub Pages), no abriendo el archivo directo.
   if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("sw.js");
+    // Cuando llega una versión nueva de la app, se recarga sola una vez para mostrarla.
+    const habiaVersion = !!navigator.serviceWorker.controller;
+    let recargando = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!habiaVersion || recargando) return;
+      recargando = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+      // Al volver a la app, revisa si hay versión nueva.
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") reg.update().catch(function () {});
+      });
+    });
   }
 })();
