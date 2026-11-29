@@ -27,6 +27,7 @@
       <button type="button" class="btn-icon" id="dia-siguiente" aria-label="Día siguiente">▶</button>
     </div>
     <p class="fecha-texto" id="fecha-texto"></p>
+    <div id="avisos-hoy"></div>
 
     <div class="card">
       <h2>Estado de ánimo</h2>
@@ -36,8 +37,11 @@
 
     <div class="card">
       <h2>Diario</h2>
+      <button type="button" class="btn-chip" id="diario-pregunta">💭 Dame una pregunta</button>
+      <button type="button" class="pregunta-guia" id="diario-pregunta-texto" hidden></button>
       <textarea id="diario" class="diario-texto" rows="7" placeholder="Querido diario... ¿Qué pasó hoy? ¿Qué aprendiste? ¿Qué agradeces?"></textarea>
       <p class="hint" id="diario-info"></p>
+      <div id="diario-recuerdos"></div>
     </div>
 
     <div class="card">
@@ -50,12 +54,30 @@
     </div>
 
     <div class="card">
+      <h2>Sueño</h2>
+      <div class="fila">
+        <label>Me dormí <input type="time" id="sueno-dormir"></label>
+        <label>Me desperté <input type="time" id="sueno-despertar"></label>
+      </div>
+      <p class="resultado" id="sueno-horas"></p>
+    </div>
+
+    <div class="card">
       <h2>Gimnasio</h2>
       <label class="check-grande"><input type="checkbox" id="gym-fui"> Fui al gimnasio <span class="racha" id="gym-racha"></span></label>
       <input type="text" id="gym-nota" placeholder="¿Qué hiciste? (pierna, pecho, cardio...)">
       <label class="label-campo">Peso (kg)
         <input type="number" id="peso" placeholder="Opcional" min="0" step="0.1" inputmode="decimal">
       </label>
+      <p class="hint" id="peso-meta"></p>
+      <div id="gym-resumen"></div>
+      <button type="button" class="btn btn-secundario btn-ancho" id="gym-abrir">🏋️ Registrar entrenamiento</button>
+    </div>
+
+    <div class="card">
+      <h2>Cuidado personal</h2>
+      <label class="check-grande"><input type="checkbox" id="skin-am"> ☀️ Rutina de la mañana <span class="racha" id="skin-am-racha"></span></label>
+      <label class="check-grande"><input type="checkbox" id="skin-pm"> 🌙 Rutina de la noche <span class="racha" id="skin-pm-racha"></span></label>
     </div>
 
     <div class="card">
@@ -126,6 +148,9 @@
         <div><span class="label">Horas trabajo</span><span class="valor" id="sem-horas"></span></div>
         <div><span class="label">Días de gym</span><span class="valor" id="sem-gym"></span></div>
         <div><span class="label">Ánimo promedio</span><span class="valor" id="sem-animo"></span></div>
+        <div><span class="label">Sueño promedio</span><span class="valor" id="sem-sueno"></span></div>
+        <div><span class="label">Skincare</span><span class="valor" id="sem-skin"></span></div>
+        <div><span class="label">Entrenos</span><span class="valor" id="sem-entrenos"></span></div>
       </div>
       <p class="hint" id="sem-peso"></p>
       <p class="hint" id="sem-musica"></p>
@@ -146,6 +171,7 @@
 
     <div class="card">
       <h2>Diario</h2>
+      <input type="search" id="diario-buscar" placeholder="🔎 Buscar en todo tu diario...">
       <ul class="diario-lista" id="sem-diario"></ul>
       <p class="hint" id="sem-diario-vacio">No escribiste en tu diario esta semana.</p>
     </div>
@@ -171,11 +197,23 @@
         <div><span class="label">Días de gym</span><span class="valor" id="mes-gym"></span></div>
         <div><span class="label">Ánimo promedio</span><span class="valor" id="mes-animo"></span></div>
       </div>
+      <p class="hint" id="mes-comparacion"></p>
+    </div>
+
+    <div class="card">
+      <h2>Metas de ahorro</h2>
+      <div id="metas-lista"></div>
+      <form class="fila" id="form-meta">
+        <input type="text" id="meta-nombre" placeholder="Meta (ej. Viaje)" required>
+        <input type="number" id="meta-objetivo" placeholder="$ Objetivo" min="1" step="1" inputmode="decimal" required>
+        <button type="submit" class="btn">+</button>
+      </form>
     </div>
 
     <div class="card">
       <h2>Gastos por categoría</h2>
       <div id="graf-categorias"></div>
+      <p class="hint" id="mes-cat-comparacion"></p>
     </div>
 
     <div class="card">
@@ -189,14 +227,96 @@
     </div>
 
     <div class="card">
+      <h2>Horas de sueño</h2>
+      <div class="grafica" id="graf-sueno"></div>
+    </div>
+
+    <div class="card">
       <h2>Peso (kg)</h2>
       <div class="grafica" id="graf-peso"></div>
+      <p class="hint" id="mes-peso-meta"></p>
+    </div>
+
+    <div class="card">
+      <h2>Tu ánimo y tus hábitos</h2>
+      <p class="hint">Cómo cambia tu ánimo los días que haces (o no) cada cosa, en los últimos 90 días.</p>
+      <ul class="lista-insights" id="insights"></ul>
+    </div>
+
+    <div class="card">
+      <div class="fecha-nav">
+        <button type="button" class="btn-icon" id="anio-anterior" aria-label="Año anterior">◀</button>
+        <h2 class="titulo-anio" id="anio-titulo"></h2>
+        <button type="button" class="btn-icon" id="anio-siguiente" aria-label="Año siguiente">▶</button>
+      </div>
+      <div id="anio-resumen"></div>
+    </div>
+
+  </section>
+
+  <!-- ==================== GYM ==================== -->
+  <section class="tab-panel" id="tab-gym" hidden>
+
+    <div class="fecha-nav">
+      <button type="button" class="btn-icon" id="gym-dia-anterior" aria-label="Día anterior">◀</button>
+      <span class="semana-rango" id="gym-fecha"></span>
+      <button type="button" class="btn-icon" id="gym-dia-siguiente" aria-label="Día siguiente">▶</button>
+    </div>
+
+    <div class="card">
+      <h2>Entrenamiento</h2>
+      <select id="gym-rutina-dia"></select>
+      <p class="hint" id="gym-sugerencia"></p>
+      <div id="gym-ejercicios"></div>
+    </div>
+
+    <div class="card">
+      <h2>Progreso</h2>
+      <p class="hint">Tu mejor serie de la primera vez contra la más reciente.</p>
+      <ul class="lista-progreso" id="gym-progreso"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Mi rutina</h2>
+      <div id="rutina-editor"></div>
+      <form class="fila" id="form-rutina-dia">
+        <input type="text" id="nuevo-rutina-dia" placeholder="Nuevo día (ej. Día 1 — Pecho)" required>
+        <button type="submit" class="btn">+</button>
+      </form>
+      <button type="button" class="btn btn-secundario btn-ancho" id="cargar-programa">Cargar programa: Especialización de Hombro</button>
     </div>
 
   </section>
 
   <!-- ==================== AJUSTES ==================== -->
   <section class="tab-panel" id="tab-ajustes" hidden>
+
+    <div class="card">
+      <h2>Apariencia</h2>
+      <div class="tipo-toggle" id="tema-opciones">
+        <label><input type="radio" name="tema" value="auto"> Automático</label>
+        <label><input type="radio" name="tema" value="light"> ☀️ Claro</label>
+        <label><input type="radio" name="tema" value="dark"> 🌙 Oscuro</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recordatorios</h2>
+      <label class="label-campo">Hora para llenar tu día
+        <input type="time" id="recordatorio-hora">
+      </label>
+      <label class="check-grande"><input type="checkbox" id="recordatorio-app"> Avisarme dentro de la app después de esa hora</label>
+      <p class="hint">Para recibir una notificación aunque la app esté cerrada, agrégalo a tu calendario (se repite diario):</p>
+      <a class="btn btn-ancho" id="recordatorio-google" target="_blank" rel="noopener">📅 Agregar a Google Calendar</a>
+      <button type="button" class="btn btn-secundario btn-ancho" id="recordatorio-ics">Descargar para otro calendario (.ics)</button>
+    </div>
+
+    <div class="card">
+      <h2>Meta de peso</h2>
+      <label class="label-campo">Peso al que quieres llegar (kg)
+        <input type="number" id="cfg-meta-peso" placeholder="Sin meta" min="0" step="0.1" inputmode="decimal">
+      </label>
+    </div>
 
     <div class="card">
       <h2>Hábitos</h2>
@@ -220,6 +340,23 @@
       <h2>Presupuesto semanal</h2>
       <p class="hint">Máximo que quieres gastar por semana en cada categoría. Déjalo vacío si no quieres límite.</p>
       <div id="cfg-presupuestos"></div>
+    </div>
+
+    <div class="card">
+      <h2>Gastos fijos</h2>
+      <p class="hint">Se agregan solos cada mes en el día que elijas (renta, Spotify, celular...).</p>
+      <ul class="lista-editable" id="cfg-fijos"></ul>
+      <form id="form-fijo">
+        <div class="fila">
+          <input type="text" id="fijo-nombre" placeholder="Nombre (ej. Renta)" required>
+          <input type="number" id="fijo-monto" placeholder="$ Monto" min="0" step="0.01" inputmode="decimal" required>
+        </div>
+        <div class="fila">
+          <select id="fijo-categoria"></select>
+          <input type="number" id="fijo-dia" placeholder="Día (1-31)" min="1" max="31" step="1" inputmode="numeric" required>
+        </div>
+        <button type="submit" class="btn btn-ancho">Agregar gasto fijo</button>
+      </form>
     </div>
 
     <div class="card">
@@ -248,7 +385,8 @@
       <h2>Exportar a Excel</h2>
       <p class="hint">Descarga archivos .csv que se abren directo en Excel.</p>
       <button type="button" class="btn" id="btn-csv-movimientos">Ingresos y gastos</button>
-      <button type="button" class="btn" id="btn-csv-dias">Días (ánimo, diario, trabajo, gym, hábitos, peso)</button>
+      <button type="button" class="btn" id="btn-csv-dias">Días (ánimo, diario, trabajo, sueño, gym, hábitos, peso)</button>
+      <button type="button" class="btn" id="btn-csv-gym">Entrenamientos (series, kg y reps)</button>
     </div>
 
     <div class="card">
@@ -264,7 +402,7 @@
 
     <div class="card card-peligro">
       <h2>Reiniciar datos</h2>
-      <p class="hint">Borra todos tus registros (ánimo, diario, trabajo, gym, hábitos, dinero y música) y regresa los hábitos, categorías y presupuestos a como venían al instalar. La conexión con Spotify no se toca. No se puede deshacer: descarga un respaldo antes.</p>
+      <p class="hint">Borra todos tus registros (ánimo, diario, trabajo, sueño, gym, entrenamientos, hábitos, dinero, metas y música) y regresa los ajustes y la rutina a como venían al instalar. La conexión con Spotify no se toca. No se puede deshacer: descarga un respaldo antes.</p>
       <button type="button" class="btn btn-peligro" id="btn-reiniciar">Reiniciar datos</button>
     </div>
 
@@ -272,10 +410,17 @@
 
 </main>
 
+<div class="timer" id="timer" hidden>
+  <span class="timer-texto" id="timer-texto"></span>
+  <button type="button" class="btn-icon" id="timer-mas">+15 s</button>
+  <button type="button" class="btn-icon" id="timer-cerrar" aria-label="Cerrar">✕</button>
+</div>
+
 <nav class="bottom-nav">
   <button type="button" class="nav-btn active" data-tab="hoy">📅<span>Hoy</span></button>
   <button type="button" class="nav-btn" data-tab="semana">📊<span>Semana</span></button>
   <button type="button" class="nav-btn" data-tab="mes">📈<span>Mes</span></button>
+  <button type="button" class="nav-btn" data-tab="gym">🏋️<span>Gym</span></button>
   <button type="button" class="nav-btn" data-tab="ajustes">⚙️<span>Ajustes</span></button>
 </nav>
 
