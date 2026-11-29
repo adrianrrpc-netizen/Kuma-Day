@@ -669,7 +669,7 @@
     barrasCategoria($("graf-categorias"), porCategoria, null, "Sin gastos este mes.");
 
     graficaDias($("graf-animo"), fechas, animos, {
-      tipo: "linea", color: "var(--principal)", min: 1, max: 5,
+      tipo: "linea", color: "var(--paja-oscuro)", min: 1, max: 5,
       marcasY: [1, 2, 3, 4, 5],
       etiquetaY: function (v) { return ANIMOS[v - 1].emoji; },
       tip: function (v) { const a = ANIMOS[v - 1]; return a.emoji + " " + a.texto; }
@@ -677,7 +677,7 @@
 
     const maxHoras = Math.max(8, Math.ceil(Math.max.apply(null, horasDia.map(Number)) / 2) * 2);
     graficaDias($("graf-horas"), fechas, horasDia, {
-      tipo: "barras", color: "var(--sasuke)", min: 0, max: maxHoras,
+      tipo: "barras", color: "var(--mar-2)", min: 0, max: maxHoras,
       marcasY: [0, maxHoras / 2, maxHoras],
       etiquetaY: function (v) { return v + " h"; },
       tip: formatoHoras
@@ -687,7 +687,7 @@
     const pMin = Math.floor(Math.min.apply(null, conPeso) - 1);
     const pMax = Math.ceil(Math.max.apply(null, conPeso) + 1);
     graficaDias($("graf-peso"), fechas, pesos, {
-      tipo: "linea", color: "var(--sasuke)", min: pMin, max: pMax,
+      tipo: "linea", color: "var(--robin)", min: pMin, max: pMax,
       marcasY: [pMin, pMax],
       etiquetaY: String,
       tip: function (v) { return v + " kg"; }
