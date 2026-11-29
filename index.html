@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#1e2a47">
+<meta name="theme-color" content="#12263f">
 <title>Kuma Day</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/kuma.svg">
@@ -32,6 +32,12 @@
       <h2>Estado de ánimo</h2>
       <div class="animo-opciones" id="animo-opciones"></div>
       <textarea id="animo-nota" rows="2" placeholder="Nota (opcional): ¿cómo te sentiste hoy?"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>Diario</h2>
+      <textarea id="diario" class="diario-texto" rows="7" placeholder="Querido diario... ¿Qué pasó hoy? ¿Qué aprendiste? ¿Qué agradeces?"></textarea>
+      <p class="hint" id="diario-info"></p>
     </div>
 
     <div class="card">
@@ -138,6 +144,12 @@
       <p class="hint">Toca un día para abrirlo.</p>
     </div>
 
+    <div class="card">
+      <h2>Diario</h2>
+      <ul class="diario-lista" id="sem-diario"></ul>
+      <p class="hint" id="sem-diario-vacio">No escribiste en tu diario esta semana.</p>
+    </div>
+
   </section>
 
   <!-- ==================== MES ==================== -->
@@ -236,7 +248,7 @@
       <h2>Exportar a Excel</h2>
       <p class="hint">Descarga archivos .csv que se abren directo en Excel.</p>
       <button type="button" class="btn" id="btn-csv-movimientos">Ingresos y gastos</button>
-      <button type="button" class="btn" id="btn-csv-dias">Días (ánimo, trabajo, gym, hábitos, peso)</button>
+      <button type="button" class="btn" id="btn-csv-dias">Días (ánimo, diario, trabajo, gym, hábitos, peso)</button>
     </div>
 
     <div class="card">
@@ -248,6 +260,12 @@
         Restaurar respaldo
         <input type="file" id="input-importar" accept=".json,application/json" hidden>
       </label>
+    </div>
+
+    <div class="card card-peligro">
+      <h2>Reiniciar datos</h2>
+      <p class="hint">Borra todos tus registros (ánimo, diario, trabajo, gym, hábitos, dinero y música) y regresa los hábitos, categorías y presupuestos a como venían al instalar. La conexión con Spotify no se toca. No se puede deshacer: descarga un respaldo antes.</p>
+      <button type="button" class="btn btn-peligro" id="btn-reiniciar">Reiniciar datos</button>
     </div>
 
   </section>

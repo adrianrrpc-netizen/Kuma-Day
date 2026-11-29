@@ -3,7 +3,7 @@
 
   // ==================== DATOS ====================
   // Todo se guarda en una sola llave de localStorage:
-  //   dias:        { "2026-10-23": { animo, animoNota, entrada, salida, gym, gymNota, peso, habitos: { id: true } } }
+  //   dias:        { "2026-10-23": { animo, animoNota, diario, entrada, salida, gym, gymNota, peso, habitos: { id: true } } }
   //   movimientos: [ { id, fecha, tipo: "ingreso"|"gasto", monto, categoria, nota } ]
   //   config:      { habitos: [{id, nombre}], catGasto: [...], catIngreso: [...], presupuestos: { cat: monto } }
   const STORAGE_KEY = "miRegistro_v1";
@@ -116,7 +116,7 @@
   // Guarda un cambio en el día; si el día queda vacío, lo borra para no acumular basura.
   function setDia(fecha, cambios) {
     const dia = Object.assign({ habitos: {} }, datos.dias[fecha], cambios);
-    const vacio = !dia.animo && !dia.animoNota && !dia.entrada && !dia.salida &&
+    const vacio = !dia.animo && !dia.animoNota && !dia.diario && !dia.entrada && !dia.salida &&
       !dia.gym && !dia.gymNota && !dia.peso && !Object.values(dia.habitos).some(Boolean);
     if (vacio) delete datos.dias[fecha];
     else datos.dias[fecha] = dia;
@@ -279,6 +279,10 @@
     });
     $("animo-nota").value = dia.animoNota || "";
 
+    // Diario
+    $("diario").value = dia.diario || "";
+    infoDiario();
+
     // Trabajo
     $("trabajo-entrada").value = dia.entrada || "";
     $("trabajo-salida").value = dia.salida || "";
@@ -314,6 +318,16 @@
     renderCategoriasSelect();
     renderMovimientosDia();
     renderMusica();
+  }
+
+  function contarPalabras(texto) {
+    const t = (texto || "").trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+
+  function infoDiario() {
+    const n = contarPalabras($("diario").value);
+    $("diario-info").textContent = n ? n + (n === 1 ? " palabra" : " palabras") + " · se guarda solo" : "";
   }
 
   function renderCategoriasSelect() {
@@ -368,6 +382,10 @@
   // Los campos de texto se guardan mientras escribes.
   $("animo-nota").addEventListener("input", function (e) {
     setDia(fechaActual, { animoNota: e.target.value });
+  });
+  $("diario").addEventListener("input", function (e) {
+    setDia(fechaActual, { diario: e.target.value.trim() ? e.target.value : "" });
+    infoDiario();
   });
   $("trabajo-entrada").addEventListener("change", function (e) {
     setDia(fechaActual, { entrada: e.target.value });
@@ -514,6 +532,25 @@
     const msMusica = fechas.reduce(function (s, f) { return s + (datos.musica.porDia[f] || 0); }, 0);
     $("sem-musica").textContent = msMusica ? "Música: ≈ " + formatoHoras(msMusica / 3600000) : "";
 
+    // Entradas del diario de la semana.
+    const ulDiario = $("sem-diario");
+    ulDiario.innerHTML = "";
+    fechas.forEach(function (f, i) {
+      const texto = (getDia(f).diario || "").trim();
+      if (!texto) return;
+      const li = el("li", {}, [
+        el("strong", { textContent: DIAS_SEMANA[i] + " " + textoAFecha(f).getDate() }),
+        el("p", { textContent: texto.length > 180 ? texto.slice(0, 180).trim() + "…" : texto })
+      ]);
+      li.addEventListener("click", function () {
+        fechaActual = f;
+        mostrarTab("hoy");
+        $("diario").scrollIntoView({ block: "center" });
+      });
+      ulDiario.append(li);
+    });
+    $("sem-diario-vacio").hidden = ulDiario.children.length > 0;
+
     const ulHab = $("sem-habitos");
     ulHab.innerHTML = "";
     datos.config.habitos.forEach(function (hab) {
@@ -632,7 +669,7 @@
     barrasCategoria($("graf-categorias"), porCategoria, null, "Sin gastos este mes.");
 
     graficaDias($("graf-animo"), fechas, animos, {
-      tipo: "linea", color: "var(--principal)", min: 1, max: 5,
+      tipo: "linea", color: "var(--paja-oscuro)", min: 1, max: 5,
       marcasY: [1, 2, 3, 4, 5],
       etiquetaY: function (v) { return ANIMOS[v - 1].emoji; },
       tip: function (v) { const a = ANIMOS[v - 1]; return a.emoji + " " + a.texto; }
@@ -640,7 +677,7 @@
 
     const maxHoras = Math.max(8, Math.ceil(Math.max.apply(null, horasDia.map(Number)) / 2) * 2);
     graficaDias($("graf-horas"), fechas, horasDia, {
-      tipo: "barras", color: "var(--sasuke)", min: 0, max: maxHoras,
+      tipo: "barras", color: "var(--mar-2)", min: 0, max: maxHoras,
       marcasY: [0, maxHoras / 2, maxHoras],
       etiquetaY: function (v) { return v + " h"; },
       tip: formatoHoras
@@ -650,7 +687,7 @@
     const pMin = Math.floor(Math.min.apply(null, conPeso) - 1);
     const pMax = Math.ceil(Math.max.apply(null, conPeso) + 1);
     graficaDias($("graf-peso"), fechas, pesos, {
-      tipo: "linea", color: "var(--sasuke)", min: pMin, max: pMax,
+      tipo: "linea", color: "var(--robin)", min: pMin, max: pMax,
       marcasY: [pMin, pMax],
       etiquetaY: String,
       tip: function (v) { return v + " kg"; }
@@ -858,7 +895,7 @@
   $("btn-csv-dias").addEventListener("click", function () {
     const habitos = datos.config.habitos;
     const filas = [["Fecha", "Día", "Ánimo (1-5)", "Nota ánimo", "Entrada", "Salida", "Horas",
-      "Gimnasio", "Qué hiciste", "Peso (kg)", "Música (min, aprox.)"].concat(habitos.map(function (h) { return h.nombre; }))];
+      "Gimnasio", "Qué hiciste", "Peso (kg)", "Música (min, aprox.)", "Diario"].concat(habitos.map(function (h) { return h.nombre; }))];
     // Días con algún dato, o solo con música escuchada.
     const todas = Object.keys(Object.assign({}, datos.dias, datos.musica.porDia)).sort();
     todas.forEach(function (f) {
@@ -868,7 +905,7 @@
       filas.push([
         f, DIAS_SEMANA[(textoAFecha(f).getDay() + 6) % 7], d.animo || "", d.animoNota || "",
         d.entrada || "", d.salida || "", h ? h.toFixed(2) : "",
-        d.gym ? "Sí" : "", d.gymNota || "", d.peso || "", ms ? Math.round(ms / 60000) : ""
+        d.gym ? "Sí" : "", d.gymNota || "", d.peso || "", ms ? Math.round(ms / 60000) : "", d.diario || ""
       ].concat(habitos.map(function (hab) { return d.habitos[hab.id] ? "Sí" : ""; })));
     });
     descargar("kuma-day-dias-" + hoy() + ".csv", armarCsv(filas), "text/csv");
@@ -907,6 +944,25 @@
       mostrarTab("hoy");
     };
     lector.readAsText(archivo);
+  });
+
+  // ==================== REINICIAR ====================
+  $("btn-reiniciar").addEventListener("click", function () {
+    const resumen = Object.keys(datos.dias).length + " días y " +
+      datos.movimientos.length + " movimientos";
+    if (!confirm("Esto BORRA todos tus datos (" + resumen + ") y regresa los ajustes a como venían. " +
+      "No se puede deshacer. ¿Ya descargaste un respaldo?")) return;
+    const texto = prompt('Para confirmar, escribe BORRAR');
+    if (texto === null) return;
+    if (texto.trim().toUpperCase() !== "BORRAR") {
+      alert("No escribiste BORRAR. No se borró nada.");
+      return;
+    }
+    datos = datosIniciales();
+    guardar();
+    alert("Listo, Kuma Day quedó como nuevo.");
+    fechaActual = hoy();
+    mostrarTab("hoy");
   });
 
   // ==================== SPOTIFY ====================
