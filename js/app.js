@@ -1057,8 +1057,10 @@
     if (r.status === 404) throw new Error("NO_DEVICE");
     if (r.status === 403) throw new Error("PREMIUM");
     if (!r.ok) throw new Error("Error de Spotify (" + r.status + ")");
+    // Al cambiar de canción o pausar, Spotify a veces responde con un texto que no es JSON
+    // (aunque la orden sí funcionó). En ese caso no hay nada que leer.
     const texto = await r.text();
-    return texto ? JSON.parse(texto) : null;
+    try { return texto ? JSON.parse(texto) : null; } catch (e) { return null; }
   }
 
   function spotMensajeError(e) {
