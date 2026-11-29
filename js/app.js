@@ -909,6 +909,25 @@
     lector.readAsText(archivo);
   });
 
+  // ==================== REINICIAR ====================
+  $("btn-reiniciar").addEventListener("click", function () {
+    const resumen = Object.keys(datos.dias).length + " días y " +
+      datos.movimientos.length + " movimientos";
+    if (!confirm("Esto BORRA todos tus datos (" + resumen + ") y regresa los ajustes a como venían. " +
+      "No se puede deshacer. ¿Ya descargaste un respaldo?")) return;
+    const texto = prompt('Para confirmar, escribe BORRAR');
+    if (texto === null) return;
+    if (texto.trim().toUpperCase() !== "BORRAR") {
+      alert("No escribiste BORRAR. No se borró nada.");
+      return;
+    }
+    datos = datosIniciales();
+    guardar();
+    alert("Listo, Kuma Day quedó como nuevo.");
+    fechaActual = hoy();
+    mostrarTab("hoy");
+  });
+
   // ==================== SPOTIFY ====================
   // Conexión con "Authorization Code + PKCE": el método que Spotify recomienda para apps
   // sin servidor. Kuma Day nunca ve tu contraseña: inicias sesión en la página de Spotify

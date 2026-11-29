@@ -74,6 +74,8 @@ textarea { resize: vertical; }
   text-align: center;
 }
 .btn-secundario { background: var(--principal-claro); color: var(--principal); }
+.btn-peligro { background: #c62828; color: #fff; }
+.card-peligro { border: 1px solid #f3c2c2; }
 .fila .btn { margin-top: 0; flex: 0 0 auto; }
 #form-movimiento .btn { width: 100%; }
 
