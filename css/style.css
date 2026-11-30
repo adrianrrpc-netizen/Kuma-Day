@@ -552,3 +552,7 @@ mark { background: var(--paja); color: #1a2233; border-radius: 3px; padding: 0 2
 .nav-btn span { font-size: 0.7rem; }
 .pregunta-guia[hidden] { display: none; }
 #anio-resumen .totales .valor { white-space: normal; }
+
+/* Saldo en Hoy */
+.totales-dinero { margin-top: 12px; }
+.saldo-total { border-color: var(--paja) !important; background: var(--paja-claro) !important; }
