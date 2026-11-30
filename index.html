@@ -100,8 +100,8 @@
       </form>
       <p class="aviso" id="aviso-presupuesto" hidden></p>
       <div class="totales totales-dinero">
-        <div><span class="label">Ingresos del día</span><span class="valor positivo" id="dia-ingresos"></span></div>
-        <div><span class="label">Gastos del día</span><span class="valor negativo" id="dia-gastos"></span></div>
+        <div><span class="label">Ingresos</span><span class="valor positivo" id="dia-ingresos"></span></div>
+        <div><span class="label">Gastos</span><span class="valor negativo" id="dia-gastos"></span></div>
         <div class="saldo-total"><span class="label">Saldo total</span><span class="valor" id="saldo-total"></span></div>
       </div>
       <p class="hint" id="saldo-nota"></p>
@@ -142,9 +142,10 @@
       <div class="totales">
         <div><span class="label">Ingresos</span><span class="valor positivo" id="sem-ingresos"></span></div>
         <div><span class="label">Gastos</span><span class="valor negativo" id="sem-gastos"></span></div>
-        <div><span class="label">Quedó</span><span class="valor" id="sem-saldo"></span></div>
+        <div><span class="label">Balance</span><span class="valor" id="sem-saldo"></span></div>
+        <div class="saldo-total saldo-ancho"><span class="label" id="sem-saldo-total-label">Saldo total</span><span class="valor" id="sem-saldo-total"></span></div>
       </div>
-      <p class="hint" id="sem-saldo-total"></p>
+      <p class="hint">Balance = ingresos − gastos de esta semana. Saldo total = todo tu dinero acumulado.</p>
       <h3>Gastos por categoría</h3>
       <div id="sem-categorias"></div>
     </div>
@@ -199,8 +200,8 @@
       <div class="totales">
         <div><span class="label">Ingresos</span><span class="valor positivo" id="mes-ingresos"></span></div>
         <div><span class="label">Gastos</span><span class="valor negativo" id="mes-gastos"></span></div>
-        <div><span class="label">Quedó</span><span class="valor" id="mes-saldo"></span></div>
-        <div><span class="label">Saldo total</span><span class="valor" id="mes-saldo-total"></span></div>
+        <div><span class="label">Balance</span><span class="valor" id="mes-saldo"></span></div>
+        <div class="saldo-total saldo-ancho"><span class="label" id="mes-saldo-total-label">Saldo total</span><span class="valor" id="mes-saldo-total"></span></div>
         <div><span class="label">Horas trabajo</span><span class="valor" id="mes-horas"></span></div>
         <div><span class="label">Días de gym</span><span class="valor" id="mes-gym"></span></div>
         <div><span class="label">Ánimo promedio</span><span class="valor" id="mes-animo"></span></div>

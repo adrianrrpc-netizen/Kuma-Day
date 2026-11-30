@@ -556,3 +556,14 @@ mark { background: var(--paja); color: #1a2233; border-radius: 3px; padding: 0 2
 /* Saldo en Hoy */
 .totales-dinero { margin-top: 12px; }
 .saldo-total { border-color: var(--paja) !important; background: var(--paja-claro) !important; }
+
+/* Modo oscuro: que el botón elegido (Gasto/Ingreso, tema) resalte bien */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tipo-toggle label:has(input:checked) { background: var(--paja); color: #1a2233; border-color: var(--paja); }
+}
+:root[data-theme="dark"] .tipo-toggle label:has(input:checked) { background: var(--paja); color: #1a2233; border-color: var(--paja); }
+.totales-dinero .valor { font-size: clamp(0.9rem, 4vw, 1.1rem); }
+
+/* Saldo total resaltado a todo lo ancho en Semana y Mes */
+.totales .saldo-ancho { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; }
+.totales .saldo-ancho .valor { font-size: 1.2rem; }
