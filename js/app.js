@@ -381,12 +381,13 @@
     const total = saldoHasta(fechaActual);
     pintarSaldo("saldo-total", total);
     const cfg = datos.config;
-    $("saldo-nota").textContent = cfg.saldoInicial
+    const delDia = "Ingresos y gastos " + (fechaActual === hoy() ? "de hoy" : "de este día") + ". ";
+    $("saldo-nota").textContent = delDia + (cfg.saldoInicial
       ? "Saldo total = saldo inicial de " + dinero(cfg.saldoInicial) + " + todos tus ingresos − todos tus gastos" +
         (fechaActual === hoy() ? "." : ", hasta este día.")
       : total < 0
         ? "Tu saldo sale negativo porque aún no registras ingresos. Si ya tenías dinero, ponlo en Ajustes → Saldo inicial."
-        : "Saldo total = todos tus ingresos − todos tus gastos" + (fechaActual === hoy() ? "." : ", hasta este día.");
+        : "Saldo total = todos tus ingresos − todos tus gastos" + (fechaActual === hoy() ? "." : ", hasta este día."));
     movimientosDe(fechaActual).forEach(function (m) {
       const borrar = el("button", { type: "button", className: "btn-borrar", textContent: "✕" });
       borrar.setAttribute("aria-label", "Borrar");
@@ -548,8 +549,8 @@
     const saldo = ingresos - gastos;
     $("sem-saldo").textContent = dinero(saldo);
     $("sem-saldo").className = "valor " + (saldo < 0 ? "negativo" : "positivo");
-    const totalSem = saldoHasta(fechas[6] < hoy() ? fechas[6] : hoy());
-    $("sem-saldo-total").textContent = "Saldo total " + (fechas[6] < hoy() ? "al cierre de la semana" : "a hoy") + ": " + dinero(totalSem);
+    pintarSaldo("sem-saldo-total", saldoHasta(fechas[6] < hoy() ? fechas[6] : hoy()));
+    $("sem-saldo-total-label").textContent = fechas[6] < hoy() ? "Saldo total al cierre de la semana" : "Saldo total a hoy";
 
     $("sem-horas").textContent = formatoHoras(horas);
     $("sem-gym").textContent = diasGym + " de 7";
@@ -711,6 +712,7 @@
     $("mes-saldo").className = "valor " + (saldo < 0 ? "negativo" : "positivo");
     const finMes = fechas[fechas.length - 1];
     pintarSaldo("mes-saldo-total", saldoHasta(finMes < hoy() ? finMes : hoy()));
+    $("mes-saldo-total-label").textContent = finMes < hoy() ? "Saldo total al cierre del mes" : "Saldo total a hoy";
     $("mes-horas").textContent = formatoHoras(horas);
     $("mes-gym").textContent = diasGym + (diasGym === 1 ? " día" : " días");
     $("mes-animo").textContent = diasAnimo
