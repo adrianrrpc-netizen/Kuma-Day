@@ -202,6 +202,22 @@
     return fmtDinero.format(n);
   }
 
+  // Saldo acumulado hasta "fecha" (incluida): saldo inicial + todos los ingresos − todos los gastos.
+  // Los movimientos anteriores a la fecha del saldo inicial ya están contados dentro de ese saldo.
+  function saldoHasta(fecha) {
+    const cfg = datos.config;
+    const desde = cfg.saldoInicialFecha || "";
+    return datos.movimientos.reduce(function (s, m) {
+      if (m.fecha > fecha || (desde && m.fecha < desde)) return s;
+      return m.tipo === "ingreso" ? s + m.monto : s - m.monto;
+    }, cfg.saldoInicial || 0);
+  }
+
+  function pintarSaldo(id, valor) {
+    $(id).textContent = dinero(valor);
+    $(id).className = "valor " + (valor < 0 ? "negativo" : "positivo");
+  }
+
   function movimientosDe(fecha) {
     return datos.movimientos.filter(function (m) { return m.fecha === fecha; });
   }
@@ -358,6 +374,19 @@
   function renderMovimientosDia() {
     const ul = $("movimientos-dia");
     ul.innerHTML = "";
+    let ing = 0, gas = 0;
+    movimientosDe(fechaActual).forEach(function (m) { if (m.tipo === "ingreso") ing += m.monto; else gas += m.monto; });
+    $("dia-ingresos").textContent = dinero(ing);
+    $("dia-gastos").textContent = dinero(gas);
+    const total = saldoHasta(fechaActual);
+    pintarSaldo("saldo-total", total);
+    const cfg = datos.config;
+    $("saldo-nota").textContent = cfg.saldoInicial
+      ? "Saldo total = saldo inicial de " + dinero(cfg.saldoInicial) + " + todos tus ingresos − todos tus gastos" +
+        (fechaActual === hoy() ? "." : ", hasta este día.")
+      : total < 0
+        ? "Tu saldo sale negativo porque aún no registras ingresos. Si ya tenías dinero, ponlo en Ajustes → Saldo inicial."
+        : "Saldo total = todos tus ingresos − todos tus gastos" + (fechaActual === hoy() ? "." : ", hasta este día.");
     movimientosDe(fechaActual).forEach(function (m) {
       const borrar = el("button", { type: "button", className: "btn-borrar", textContent: "✕" });
       borrar.setAttribute("aria-label", "Borrar");
@@ -519,6 +548,8 @@
     const saldo = ingresos - gastos;
     $("sem-saldo").textContent = dinero(saldo);
     $("sem-saldo").className = "valor " + (saldo < 0 ? "negativo" : "positivo");
+    const totalSem = saldoHasta(fechas[6] < hoy() ? fechas[6] : hoy());
+    $("sem-saldo-total").textContent = "Saldo total " + (fechas[6] < hoy() ? "al cierre de la semana" : "a hoy") + ": " + dinero(totalSem);
 
     $("sem-horas").textContent = formatoHoras(horas);
     $("sem-gym").textContent = diasGym + " de 7";
@@ -678,6 +709,8 @@
     const saldo = ingresos - gastos;
     $("mes-saldo").textContent = dinero(saldo);
     $("mes-saldo").className = "valor " + (saldo < 0 ? "negativo" : "positivo");
+    const finMes = fechas[fechas.length - 1];
+    pintarSaldo("mes-saldo-total", saldoHasta(finMes < hoy() ? finMes : hoy()));
     $("mes-horas").textContent = formatoHoras(horas);
     $("mes-gym").textContent = diasGym + (diasGym === 1 ? " día" : " días");
     $("mes-animo").textContent = diasAnimo
@@ -2248,6 +2281,20 @@
   $("recordatorio-ics").addEventListener("click", function () {
     descargar("kuma-day-recordatorio.ics", archivoIcs(), "text/calendar");
   });
+  $("cfg-saldo-inicial").addEventListener("change", function (e) {
+    const v = parseFloat(e.target.value);
+    datos.config.saldoInicial = isNaN(v) ? 0 : Math.round(v * 100) / 100;
+    // Si no eliges fecha, cuenta desde hoy: lo registrado antes ya va incluido en tu saldo inicial.
+    if (datos.config.saldoInicial && !datos.config.saldoInicialFecha) {
+      datos.config.saldoInicialFecha = hoy();
+      $("cfg-saldo-fecha").value = hoy();
+    }
+    guardar();
+  });
+  $("cfg-saldo-fecha").addEventListener("change", function (e) {
+    datos.config.saldoInicialFecha = e.target.value || "";
+    guardar();
+  });
   $("cfg-meta-peso").addEventListener("change", function (e) {
     const kg = parseFloat(e.target.value);
     datos.config.metaPeso = kg > 0 ? Math.round(kg * 10) / 10 : null;
@@ -2261,6 +2308,8 @@
     $("recordatorio-app").checked = !!cfg.recordatorio.app;
     $("recordatorio-google").href = enlaceCalendario();
     $("cfg-meta-peso").value = cfg.metaPeso || "";
+    $("cfg-saldo-inicial").value = cfg.saldoInicial || "";
+    $("cfg-saldo-fecha").value = cfg.saldoInicialFecha || "";
 
     const sel = $("fijo-categoria");
     const previa = sel.value;
