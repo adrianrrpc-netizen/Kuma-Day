@@ -130,7 +130,7 @@
     const dia = Object.assign({ habitos: {} }, datos.dias[fecha], cambios);
     const vacio = !dia.animo && !dia.animoNota && !dia.diario && !dia.entrada && !dia.salida &&
       !dia.gym && !dia.gymNota && !dia.peso && !Object.values(dia.habitos).some(Boolean) &&
-      !dia.dormir && !dia.despertar && !dia.skinAm && !dia.skinPm && !dia.entreno;
+      !dia.dormir && !dia.despertar && !dia.skinAm && !dia.skinPm && !dia.entreno && !dia.foto;
     if (vacio) delete datos.dias[fecha];
     else datos.dias[fecha] = dia;
     guardar();
@@ -967,7 +967,7 @@
     const habitos = datos.config.habitos;
     const filas = [["Fecha", "Día", "Ánimo (1-5)", "Nota ánimo", "Entrada", "Salida", "Horas",
       "Gimnasio", "Qué hiciste", "Peso (kg)", "Música (min, aprox.)", "Diario",
-      "Me dormí", "Me desperté", "Horas de sueño", "Skincare mañana", "Skincare noche", "Entrenamiento"].concat(habitos.map(function (h) { return h.nombre; }))];
+      "Me dormí", "Me desperté", "Horas de sueño", "Skincare mañana", "Skincare noche", "Entrenamiento", "Foto"].concat(habitos.map(function (h) { return h.nombre; }))];
     // Días con algún dato, o solo con música escuchada.
     const todas = Object.keys(Object.assign({}, datos.dias, datos.musica.porDia)).sort();
     todas.forEach(function (f) {
@@ -979,7 +979,7 @@
         d.entrada || "", d.salida || "", h ? h.toFixed(2) : "",
         d.gym ? "Sí" : "", d.gymNota || "", d.peso || "", ms ? Math.round(ms / 60000) : "", d.diario || "",
         d.dormir || "", d.despertar || "", horasSueno(d) ? horasSueno(d).toFixed(2) : "",
-        d.skinAm ? "Sí" : "", d.skinPm ? "Sí" : "", d.entreno ? d.entreno.nombreDia || "" : ""
+        d.skinAm ? "Sí" : "", d.skinPm ? "Sí" : "", d.entreno ? d.entreno.nombreDia || "" : "", d.foto ? "Sí" : ""
       ].concat(habitos.map(function (hab) { return d.habitos[hab.id] ? "Sí" : ""; })));
     });
     descargar("kuma-day-dias-" + hoy() + ".csv", armarCsv(filas), "text/csv");
@@ -1009,13 +1009,20 @@
         alert("Ese archivo no es un respaldo de Kuma Day.");
         return;
       }
+      const fotos = nuevos.fotos;
+      delete nuevos.fotos;
       const resumen = Object.keys(nuevos.dias).length + " días y " +
-        nuevos.movimientos.length + " movimientos";
+        nuevos.movimientos.length + " movimientos" + (fotos && fotos.length ? " y " + fotos.length + " fotos" : "");
       if (!confirm("Esto REEMPLAZA todo lo que tienes ahora con el respaldo (" + resumen + "). ¿Continuar?")) return;
       datos = completar(nuevos);
       guardar();
-      alert("Respaldo restaurado.");
-      mostrarTab("hoy");
+      restaurarFotos(fotos).then(sincronizarMarcasFotos).then(function () {
+        alert("Respaldo restaurado.");
+        mostrarTab("hoy");
+      }).catch(function (e) {
+        alert("Se restauraron tus datos, pero no las fotos: " + e.message);
+        mostrarTab("hoy");
+      });
     };
     lector.readAsText(archivo);
   });
@@ -1034,6 +1041,7 @@
     }
     datos = completar(datosIniciales());
     guardar();
+    fotosBorrarTodas().catch(function () {});
     alert("Listo, Kuma Day quedó como nuevo.");
     fechaActual = hoy();
     mostrarTab("hoy");
@@ -1818,6 +1826,7 @@
       rec.append(b);
     });
 
+    renderFotoDia();
     renderAvisos();
   }
 
@@ -1882,6 +1891,10 @@
       }
     }
 
+    if (fechaActual === hoy() && datos.config.recordatorio.foto !== false && !getDia(hoy()).foto) {
+      agregar("foto", "📸 Todavía no tomas tu foto del día.", "📷 Tomar foto", function () { $("foto-camara").click(); });
+    }
+
     const hayDatos = Object.keys(datos.dias).length || datos.movimientos.length;
     let ultimo = null;
     try { ultimo = localStorage.getItem(RESPALDO_KEY); } catch (e) { /* sin acceso */ }
@@ -1910,6 +1923,7 @@
     $("sem-sueno").textContent = n ? formatoHoras(suma / n) : "—";
     $("sem-skin").textContent = "☀️ " + am + " · 🌙 " + pm;
     $("sem-entrenos").textContent = entrenos + " de 7";
+    renderFotosRango("semana", "sem-fotos", fechas, true);
     renderBusquedaDiario();
   }
 
@@ -1997,6 +2011,7 @@
         (Math.abs(ultimo - meta) < 0.1 ? "¡meta cumplida!" : "faltan " + Math.round(Math.abs(ultimo - meta) * 10) / 10 + " kg") + ")"
       : "";
 
+    renderFotosRango("mes", "mes-fotos", fechas, false);
     renderMetas();
     renderInsights();
     renderAnio();
@@ -2184,6 +2199,7 @@
       ["Horas trabajo", formatoHoras(horas)],
       ["Sueño promedio", nSueno ? formatoHoras(sumaSueno / nSueno) : "—"],
       ["Palabras diario", palabras.toLocaleString("es-MX")],
+      ["Fotos", fechas.filter(function (f) { return datos.dias[f].foto; }).length],
       ["Música", musicaMs ? "≈ " + formatoHoras(musicaMs / 3600000) : "—"],
       ["Peso", pesoIni ? Math.round(pesoIni * 10) / 10 + " → " + Math.round(pesoFin * 10) / 10 + " kg" : "—"]
     ];
@@ -2245,7 +2261,7 @@
     const params = new URLSearchParams({
       action: "TEMPLATE",
       text: "🐻 Llenar Kuma Day",
-      details: "¿Cómo estuvo tu día? Marca tu ánimo, escribe en tu diario y revisa tus hábitos.",
+      details: "¿Cómo estuvo tu día? Toma tu foto del día, marca tu ánimo, escribe en tu diario y revisa tus hábitos.",
       dates: dia + "T" + hora + "/" + dia + "T" + fin,
       recur: "RRULE:FREQ=DAILY",
       ctz: zonaHoraria()
@@ -2263,7 +2279,7 @@
       "DTSTART;TZID=" + zonaHoraria() + ":" + dia + "T" + h + m + "00",
       "DURATION:PT10M", "RRULE:FREQ=DAILY",
       "SUMMARY:🐻 Llenar Kuma Day",
-      "DESCRIPTION:¿Cómo estuvo tu día? Marca tu ánimo\\, escribe en tu diario y revisa tus hábitos.",
+      "DESCRIPTION:¿Cómo estuvo tu día? Toma tu foto del día\\, marca tu ánimo\\, escribe en tu diario y revisa tus hábitos.",
       "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Llenar Kuma Day", "TRIGGER:PT0M", "END:VALARM",
       "END:VEVENT", "END:VCALENDAR"
     ];
@@ -2278,6 +2294,10 @@
   });
   $("recordatorio-app").addEventListener("change", function (e) {
     datos.config.recordatorio.app = e.target.checked;
+    guardar();
+  });
+  $("recordatorio-foto").addEventListener("change", function (e) {
+    datos.config.recordatorio.foto = e.target.checked;
     guardar();
   });
   $("recordatorio-ics").addEventListener("click", function () {
@@ -2308,6 +2328,8 @@
     document.querySelectorAll('input[name="tema"]').forEach(function (r) { r.checked = r.value === cfg.tema; });
     $("recordatorio-hora").value = cfg.recordatorio.hora || "";
     $("recordatorio-app").checked = !!cfg.recordatorio.app;
+    $("recordatorio-foto").checked = cfg.recordatorio.foto !== false;
+    renderEspacioFotos();
     $("recordatorio-google").href = enlaceCalendario();
     $("cfg-meta-peso").value = cfg.metaPeso || "";
     $("cfg-saldo-inicial").value = cfg.saldoInicial || "";
@@ -2394,10 +2416,324 @@
     descargar("kuma-day-gym-" + hoy() + ".csv", armarCsv(filas), "text/csv");
   });
 
+  // ==================== FOTO DEL DÍA ====================
+  // Las fotos NO van en localStorage (se llenaría en días): viven en IndexedDB,
+  // una por fecha: { fecha, img: Blob (máx. 1280 px), mini: Blob (miniatura 320 px) }.
+  // En datos.dias[fecha].foto queda un "true" para rachas, resúmenes y Excel.
+  let fotosDbPromesa = null;
+  function fotosDb() {
+    if (!fotosDbPromesa) {
+      fotosDbPromesa = new Promise(function (resolver, fallar) {
+        const r = indexedDB.open("kumaDayFotos", 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore("fotos", { keyPath: "fecha" }); };
+        r.onsuccess = function () { resolver(r.result); };
+        r.onerror = function () { fotosDbPromesa = null; fallar(r.error); };
+      });
+    }
+    return fotosDbPromesa;
+  }
+  function fotoTx(modo, accion) {
+    return fotosDb().then(function (db) {
+      return new Promise(function (resolver, fallar) {
+        const tx = db.transaction("fotos", modo);
+        const req = accion(tx.objectStore("fotos"));
+        tx.oncomplete = function () { resolver(req ? req.result : undefined); };
+        tx.onerror = function () { fallar(tx.error); };
+        tx.onabort = function () { fallar(tx.error); };
+      });
+    });
+  }
+  const fotoGuardarDb = function (reg) { return fotoTx("readwrite", function (st) { return st.put(reg); }); };
+  const fotoLeer = function (fecha) { return fotoTx("readonly", function (st) { return st.get(fecha); }); };
+  const fotoBorrarDb = function (fecha) { return fotoTx("readwrite", function (st) { return st.delete(fecha); }); };
+  const fotosEntre = function (desde, hasta) {
+    return fotoTx("readonly", function (st) { return st.getAll(IDBKeyRange.bound(desde, hasta)); });
+  };
+  const fotosTodas = function () { return fotoTx("readonly", function (st) { return st.getAll(); }); };
+  const fotosBorrarTodas = function () { return fotoTx("readwrite", function (st) { return st.clear(); }); };
+
+  // Le pide al navegador que no borre los datos de la app cuando le falte espacio.
+  function pedirAlmacenamientoPersistente() {
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    } catch (e) { /* no disponible */ }
+  }
+
+  // Reduce la foto para que no ocupe tanto (≈ 150-300 KB) y respeta la orientación.
+  function cargarImagen(archivo) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(archivo, { imageOrientation: "from-image" }).catch(function () { return cargarImagenTag(archivo); });
+    }
+    return cargarImagenTag(archivo);
+  }
+  function cargarImagenTag(archivo) {
+    return new Promise(function (resolver, fallar) {
+      const url = URL.createObjectURL(archivo);
+      const img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolver(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); fallar(new Error("No se pudo leer la imagen")); };
+      img.src = url;
+    });
+  }
+  function reducir(img, maximo, calidad) {
+    const ancho = img.width, alto = img.height;
+    const escala = Math.min(1, maximo / Math.max(ancho, alto));
+    const c = document.createElement("canvas");
+    c.width = Math.round(ancho * escala);
+    c.height = Math.round(alto * escala);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return new Promise(function (resolver, fallar) {
+      c.toBlob(function (b) { b ? resolver(b) : fallar(new Error("No se pudo comprimir")); }, "image/jpeg", calidad);
+    });
+  }
+
+  function guardarFoto(fecha, archivo) {
+    $("foto-dia").innerHTML = "";
+    $("foto-dia").append(el("p", { className: "hint", textContent: "Guardando foto…" }));
+    return cargarImagen(archivo).then(function (img) {
+      return Promise.all([reducir(img, 1280, 0.82), reducir(img, 320, 0.7)]);
+    }).then(function (blobs) {
+      return fotoGuardarDb({ fecha: fecha, img: blobs[0], mini: blobs[1] });
+    }).then(function () {
+      setDia(fecha, { foto: true });
+      pedirAlmacenamientoPersistente();
+      if (fecha === fechaActual) renderFotoDia();
+      renderAvisos();
+    }).catch(function (e) {
+      alert("No se pudo guardar la foto: " + e.message);
+      renderFotoDia();
+    });
+  }
+
+  ["foto-camara", "foto-galeria"].forEach(function (id) {
+    $(id).addEventListener("change", function (e) {
+      const archivo = e.target.files[0];
+      e.target.value = "";
+      if (archivo) guardarFoto(fechaActual, archivo);
+    });
+  });
+
+  // URLs temporales de las imágenes: se liberan al volver a dibujar cada zona.
+  const urlsZona = {};
+  function urlDe(zona, blob) {
+    const u = URL.createObjectURL(blob);
+    (urlsZona[zona] = urlsZona[zona] || []).push(u);
+    return u;
+  }
+  function liberarZona(zona) {
+    (urlsZona[zona] || []).forEach(function (u) { URL.revokeObjectURL(u); });
+    urlsZona[zona] = [];
+  }
+
+  function renderFotoDia() {
+    const fecha = fechaActual;
+    $("foto-racha").textContent = textoRacha(racha(fecha, function (d) { return d.foto; }));
+    fotoLeer(fecha).then(function (reg) {
+      if (fecha !== fechaActual) return;
+      liberarZona("dia");
+      const cont = $("foto-dia");
+      cont.innerHTML = "";
+      if (!reg) {
+        cont.append(el("div", { className: "foto-vacia", textContent: fecha === hoy()
+          ? "Todavía no tomas la foto de hoy. Una foto al día y en unos meses vas a poder ver cómo cambiaste."
+          : "Sin foto este día." }));
+        return;
+      }
+      const img = el("img", { className: "foto-grande", src: urlDe("dia", reg.img), alt: "Foto del " + fechaLarga(fecha) });
+      img.addEventListener("click", function () { abrirVisor([fecha], 0); });
+      const borrar = el("button", { type: "button", className: "btn-chip", textContent: "🗑️ Borrar foto" });
+      borrar.addEventListener("click", function () {
+        if (!confirm("¿Borrar la foto de este día?")) return;
+        fotoBorrarDb(fecha).then(function () { setDia(fecha, { foto: false }); renderFotoDia(); renderAvisos(); });
+      });
+      cont.append(img, borrar);
+    }).catch(function () {
+      $("foto-dia").textContent = "Este navegador no permite guardar fotos.";
+    });
+
+    // Recuerdo: la foto de hace un mes o hace un año
+    liberarZona("recuerdo");
+    $("foto-recuerdo").innerHTML = "";
+    [[12, "Hace un año"], [1, "Hace un mes"]].reduce(function (prom, par) {
+      return prom.then(function (hallado) {
+        if (hallado) return hallado;
+        const f = mismaFechaAntes(fecha, par[0]);
+        return fotoLeer(f).then(function (reg) { return reg ? { f: f, reg: reg, txt: par[1] } : null; });
+      });
+    }, Promise.resolve(null)).then(function (r) {
+      if (!r || fecha !== fechaActual) return;
+      const b = el("button", { type: "button", className: "recuerdo recuerdo-foto" }, [
+        el("img", { src: urlDe("recuerdo", r.reg.mini), alt: "" }),
+        el("strong", { textContent: "📅 " + r.txt + " (" + fechaCorta(r.f) + ")" })
+      ]);
+      b.addEventListener("click", function () { abrirVisor([r.f, fecha], 0); });
+      $("foto-recuerdo").append(b);
+    }).catch(function () {});
+  }
+
+  // Cuadrícula de miniaturas (Semana y Mes)
+  function renderFotosRango(zona, contId, fechas, conVacios) {
+    const cont = $(contId);
+    fotosEntre(fechas[0], fechas[fechas.length - 1]).then(function (regs) {
+      liberarZona(zona);
+      cont.innerHTML = "";
+      const porFecha = {};
+      regs.forEach(function (r) { porFecha[r.fecha] = r; });
+      const conFoto = fechas.filter(function (f) { return porFecha[f]; });
+      if (!conFoto.length) {
+        cont.append(el("p", { className: "hint", textContent: "Sin fotos todavía." }));
+        return;
+      }
+      (conVacios ? fechas : conFoto).forEach(function (f) {
+        const d = textoAFecha(f);
+        const etiqueta = DIAS_SEMANA[(d.getDay() + 6) % 7] + " " + d.getDate();
+        const reg = porFecha[f];
+        const celda = el("button", { type: "button", className: "foto-celda" + (reg ? "" : " vacia") }, [
+          reg ? el("img", { src: urlDe(zona, reg.mini), alt: "Foto del " + etiqueta }) : el("span", { textContent: "—" }),
+          el("small", { textContent: etiqueta })
+        ]);
+        if (reg) celda.addEventListener("click", function () { abrirVisor(conFoto, conFoto.indexOf(f)); });
+        cont.append(celda);
+      });
+    }).catch(function () {
+      cont.innerHTML = "";
+      cont.append(el("p", { className: "hint", textContent: "Este navegador no permite guardar fotos." }));
+    });
+  }
+
+  // Visor de pantalla completa
+  let visor = { fechas: [], i: 0, auto: null };
+  function abrirVisor(fechas, i, automatico) {
+    visor.fechas = fechas;
+    visor.i = i;
+    clearInterval(visor.auto);
+    $("visor").hidden = false;
+    mostrarFotoVisor();
+    if (automatico) {
+      visor.auto = setInterval(function () {
+        if (visor.i >= visor.fechas.length - 1) { clearInterval(visor.auto); return; }
+        visor.i++;
+        mostrarFotoVisor();
+      }, 900);
+    }
+  }
+  function mostrarFotoVisor() {
+    const f = visor.fechas[visor.i];
+    $("visor-fecha").textContent = fechaLarga(f) + "  ·  " + (visor.i + 1) + " de " + visor.fechas.length;
+    $("visor-anterior").disabled = visor.i === 0;
+    $("visor-siguiente").disabled = visor.i === visor.fechas.length - 1;
+    fotoLeer(f).then(function (reg) {
+      if (visor.fechas[visor.i] !== f) return;
+      liberarZona("visor");
+      $("visor-img").src = reg ? urlDe("visor", reg.img) : "";
+    });
+  }
+  function cerrarVisor() {
+    clearInterval(visor.auto);
+    $("visor").hidden = true;
+    $("visor-img").removeAttribute("src");
+    liberarZona("visor");
+  }
+  $("visor-cerrar").addEventListener("click", cerrarVisor);
+  $("visor-anterior").addEventListener("click", function () { clearInterval(visor.auto); if (visor.i > 0) { visor.i--; mostrarFotoVisor(); } });
+  $("visor-siguiente").addEventListener("click", function () { clearInterval(visor.auto); if (visor.i < visor.fechas.length - 1) { visor.i++; mostrarFotoVisor(); } });
+  $("visor-abrir").addEventListener("click", function () {
+    fechaActual = visor.fechas[visor.i];
+    cerrarVisor();
+    mostrarTab("hoy");
+  });
+  document.addEventListener("keydown", function (e) {
+    if ($("visor").hidden) return;
+    if (e.key === "Escape") cerrarVisor();
+    if (e.key === "ArrowLeft") $("visor-anterior").click();
+    if (e.key === "ArrowRight") $("visor-siguiente").click();
+  });
+  $("fotos-secuencia").addEventListener("click", function () {
+    const fechas = diasDelMes(mesActual).filter(function (f) { return getDia(f).foto; });
+    if (!fechas.length) { alert("Este mes todavía no tiene fotos."); return; }
+    abrirVisor(fechas, 0, true);
+  });
+
+  // Respaldo con fotos: el mismo JSON + las fotos en texto (base64).
+  function blobATexto(blob) {
+    return new Promise(function (resolver, fallar) {
+      const r = new FileReader();
+      r.onload = function () { resolver(r.result); };
+      r.onerror = function () { fallar(r.error); };
+      r.readAsDataURL(blob);
+    });
+  }
+  function textoABlob(dataUrl) {
+    return fetch(dataUrl).then(function (r) { return r.blob(); });
+  }
+  $("btn-exportar-fotos").addEventListener("click", function () {
+    const btn = $("btn-exportar-fotos");
+    btn.disabled = true;
+    btn.textContent = "Preparando respaldo…";
+    fotosTodas().then(function (regs) {
+      return Promise.all(regs.map(function (r) {
+        return Promise.all([blobATexto(r.img), blobATexto(r.mini)]).then(function (t) {
+          return { fecha: r.fecha, img: t[0], mini: t[1] };
+        });
+      }));
+    }).then(function (fotos) {
+      const copia = Object.assign({}, datos, { fotos: fotos });
+      descargar("kuma-day-con-fotos-" + hoy() + ".json", JSON.stringify(copia), "application/json");
+      localStorage.setItem(RESPALDO_KEY, hoy());
+      renderAjustes();
+    }).catch(function (e) {
+      alert("No se pudo preparar el respaldo con fotos: " + e.message);
+    }).finally(function () {
+      btn.disabled = false;
+      btn.textContent = "Descargar respaldo con fotos";
+    });
+  });
+
+  function restaurarFotos(fotos) {
+    if (!Array.isArray(fotos) || !fotos.length) return Promise.resolve(0);
+    return fotosBorrarTodas().then(function () {
+      return Promise.all(fotos.map(function (f) {
+        return Promise.all([textoABlob(f.img), textoABlob(f.mini || f.img)]).then(function (b) {
+          return fotoGuardarDb({ fecha: f.fecha, img: b[0], mini: b[1] });
+        });
+      }));
+    }).then(function () { return fotos.length; });
+  }
+
+  function renderEspacioFotos() {
+    const n = Object.keys(datos.dias).filter(function (f) { return datos.dias[f].foto; }).length;
+    let texto = n ? "Tienes " + n + (n === 1 ? " foto" : " fotos") + ". El respaldo normal no las incluye; usa \"con fotos\" para guardarlas también." : "";
+    $("fotos-espacio").textContent = texto;
+    if (n && navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then(function (e) {
+        if (e && e.usage) $("fotos-espacio").textContent = texto + " Espacio usado por la app: ≈ " + Math.round(e.usage / 1048576) + " MB.";
+      }).catch(function () {});
+    }
+  }
+
+  // Si las fotos y las marcas de los días no coinciden (por ejemplo, tras restaurar un respaldo sin fotos), se arreglan.
+  function sincronizarMarcasFotos() {
+    return fotosTodas().then(function (regs) {
+      const conFoto = {};
+      regs.forEach(function (r) { conFoto[r.fecha] = true; });
+      let cambio = false;
+      Object.keys(datos.dias).forEach(function (f) {
+        if (datos.dias[f].foto && !conFoto[f]) { delete datos.dias[f].foto; cambio = true; }
+      });
+      Object.keys(conFoto).forEach(function (f) {
+        if (!getDia(f).foto) { datos.dias[f] = Object.assign({ habitos: {} }, datos.dias[f], { foto: true }); cambio = true; }
+      });
+      if (cambio) guardar();
+      return cambio;
+    }).catch(function () { return false; });
+  }
+
   // ==================== INICIO ====================
   // Si venimos de iniciar sesión en Spotify, primero termina la conexión y luego muestra la app.
   aplicarFijos();
+  pedirAlmacenamientoPersistente();
   spotAlRegresar().finally(function () { mostrarTab("hoy"); });
+  sincronizarMarcasFotos().then(function (cambio) { if (cambio && !$("tab-hoy").hidden) renderHoy(); });
 
   // El service worker permite instalar la app y usarla sin internet.
   // Solo funciona cuando la app se sirve desde https (GitHub Pages), no abriendo el archivo directo.

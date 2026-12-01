@@ -573,3 +573,47 @@ mark { background: var(--paja); color: #1a2233; border-radius: 3px; padding: 0 2
 .fila-fijo > label { flex: 1; min-width: 0; }
 .fila-fijo > .campo-dia { flex: 0 0 110px; }
 #form-fijo .fila:first-child input { min-width: 0; }
+
+/* ==================== FOTO DEL DÍA ==================== */
+.card h2 .racha { margin-left: auto; font-size: 0.75rem; }
+.fila-botones { margin-top: 10px; }
+.fila-botones .btn { flex: 1; margin-top: 0; }
+.foto-vacia {
+  border: 2px dashed var(--borde); border-radius: 12px; padding: 22px 14px;
+  text-align: center; color: var(--gris); font-size: 0.92rem; background: var(--fondo);
+}
+.foto-grande {
+  display: block; width: 100%; max-height: 70vh; object-fit: cover;
+  border-radius: 12px; cursor: zoom-in; box-shadow: var(--sombra);
+}
+#foto-dia .btn-chip { margin-top: 8px; }
+.recuerdo-foto { flex-direction: row; align-items: center; gap: 10px; }
+.recuerdo-foto img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: 0 0 auto; }
+
+.fotos-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.fotos-mes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
+.foto-celda {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 0; border: none; background: none; cursor: pointer; font: inherit; color: var(--gris); min-width: 0;
+}
+.foto-celda img, .foto-celda span {
+  width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: flex;
+  align-items: center; justify-content: center; background: var(--fondo); border: 1px solid var(--borde);
+}
+.foto-celda.vacia { cursor: default; }
+.foto-celda small { font-size: 0.68rem; white-space: nowrap; }
+
+.visor {
+  position: fixed; inset: 0; z-index: 20; background: rgba(5, 9, 16, 0.96);
+  display: flex; flex-direction: column; justify-content: space-between; color: #fff;
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));
+}
+.visor[hidden] { display: none; }
+.visor-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.visor-barra span { font-weight: 600; font-size: 0.9rem; }
+#visor-img { flex: 1; min-height: 0; width: 100%; object-fit: contain; margin: 10px 0; }
+.visor .btn { margin-top: 0; }
+.visor .btn-icon:disabled { opacity: 0.35; }
+.fila-botones label.btn { color: #fff; font-size: 1rem; }
+.fila-botones label.btn-secundario { color: var(--titulo); }
+.visor { background: #05090f; }

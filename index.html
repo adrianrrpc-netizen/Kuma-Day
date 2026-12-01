@@ -45,6 +45,20 @@
     </div>
 
     <div class="card">
+      <h2>📸 Foto del día <span class="racha" id="foto-racha"></span></h2>
+      <div id="foto-dia"></div>
+      <div class="fila fila-botones">
+        <label class="btn btn-ancho">📷 Tomar foto
+          <input type="file" id="foto-camara" accept="image/*" capture="environment" hidden>
+        </label>
+        <label class="btn btn-secundario btn-ancho">🖼️ De la galería
+          <input type="file" id="foto-galeria" accept="image/*" hidden>
+        </label>
+      </div>
+      <div id="foto-recuerdo"></div>
+    </div>
+
+    <div class="card">
       <h2>Trabajo</h2>
       <div class="fila">
         <label>Entrada <input type="time" id="trabajo-entrada"></label>
@@ -178,6 +192,11 @@
     </div>
 
     <div class="card">
+      <h2>Fotos de la semana</h2>
+      <div class="fotos-semana" id="sem-fotos"></div>
+    </div>
+
+    <div class="card">
       <h2>Diario</h2>
       <input type="search" id="diario-buscar" placeholder="🔎 Buscar en todo tu diario...">
       <ul class="diario-lista" id="sem-diario"></ul>
@@ -244,6 +263,12 @@
       <h2>Peso (kg)</h2>
       <div class="grafica" id="graf-peso"></div>
       <p class="hint" id="mes-peso-meta"></p>
+    </div>
+
+    <div class="card">
+      <h2>Fotos del mes</h2>
+      <div class="fotos-mes" id="mes-fotos"></div>
+      <button type="button" class="btn btn-secundario btn-ancho" id="fotos-secuencia">▶ Ver en secuencia</button>
     </div>
 
     <div class="card">
@@ -315,6 +340,7 @@
         <input type="time" id="recordatorio-hora">
       </label>
       <label class="check-grande"><input type="checkbox" id="recordatorio-app"> Avisarme dentro de la app después de esa hora</label>
+      <label class="check-grande"><input type="checkbox" id="recordatorio-foto"> Pedirme la foto del día</label>
       <p class="hint">Para recibir una notificación aunque la app esté cerrada, agrégalo a tu calendario (se repite diario):</p>
       <a class="btn btn-ancho" id="recordatorio-google" target="_blank" rel="noopener">📅 Agregar a Google Calendar</a>
       <button type="button" class="btn btn-secundario btn-ancho" id="recordatorio-ics">Descargar para otro calendario (.ics)</button>
@@ -414,6 +440,8 @@
       <p class="hint">Tus datos viven solo en este celular. Descarga un respaldo seguido y guárdalo en OneDrive.</p>
       <p class="hint" id="ultimo-respaldo"></p>
       <button type="button" class="btn" id="btn-exportar">Descargar respaldo</button>
+      <button type="button" class="btn" id="btn-exportar-fotos">Descargar respaldo con fotos</button>
+      <p class="hint" id="fotos-espacio"></p>
       <label class="btn btn-secundario">
         Restaurar respaldo
         <input type="file" id="input-importar" accept=".json,application/json" hidden>
@@ -422,13 +450,26 @@
 
     <div class="card card-peligro">
       <h2>Reiniciar datos</h2>
-      <p class="hint">Borra todos tus registros (ánimo, diario, trabajo, sueño, gym, entrenamientos, hábitos, dinero, metas y música) y regresa los ajustes y la rutina a como venían al instalar. La conexión con Spotify no se toca. No se puede deshacer: descarga un respaldo antes.</p>
+      <p class="hint">Borra todos tus registros (fotos, ánimo, diario, trabajo, sueño, gym, entrenamientos, hábitos, dinero, metas y música) y regresa los ajustes y la rutina a como venían al instalar. La conexión con Spotify no se toca. No se puede deshacer: descarga un respaldo antes.</p>
       <button type="button" class="btn btn-peligro" id="btn-reiniciar">Reiniciar datos</button>
     </div>
 
   </section>
 
 </main>
+
+<div class="visor" id="visor" hidden>
+  <div class="visor-barra">
+    <span id="visor-fecha"></span>
+    <button type="button" class="btn-icon" id="visor-cerrar" aria-label="Cerrar">✕</button>
+  </div>
+  <img id="visor-img" alt="Foto del día">
+  <div class="visor-barra">
+    <button type="button" class="btn-icon" id="visor-anterior" aria-label="Anterior">◀</button>
+    <button type="button" class="btn btn-secundario" id="visor-abrir">Abrir este día</button>
+    <button type="button" class="btn-icon" id="visor-siguiente" aria-label="Siguiente">▶</button>
+  </div>
+</div>
 
 <div class="timer" id="timer" hidden>
   <span class="timer-texto" id="timer-texto"></span>
