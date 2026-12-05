@@ -33,6 +33,8 @@
       <h2>Estado de ánimo</h2>
       <div class="animo-opciones" id="animo-opciones"></div>
       <textarea id="animo-nota" rows="2" placeholder="Nota (opcional): ¿cómo te sentiste hoy?"></textarea>
+      <button type="button" class="btn-chip btn-enfermo" id="enfermo" aria-pressed="false">🤒 Me sentí mal / enfermo</button>
+      <p class="hint" id="enfermo-info" hidden></p>
     </div>
 
     <div class="card">
@@ -173,6 +175,7 @@
         <div><span class="label">Sueño promedio</span><span class="valor" id="sem-sueno"></span></div>
         <div><span class="label">Skincare</span><span class="valor" id="sem-skin"></span></div>
         <div><span class="label">Entrenos</span><span class="valor" id="sem-entrenos"></span></div>
+        <div><span class="label">Días enfermo</span><span class="valor" id="sem-enfermo"></span></div>
       </div>
       <p class="hint" id="sem-peso"></p>
       <p class="hint" id="sem-musica"></p>
@@ -224,6 +227,7 @@
         <div><span class="label">Horas trabajo</span><span class="valor" id="mes-horas"></span></div>
         <div><span class="label">Días de gym</span><span class="valor" id="mes-gym"></span></div>
         <div><span class="label">Ánimo promedio</span><span class="valor" id="mes-animo"></span></div>
+        <div><span class="label">Días enfermo</span><span class="valor" id="mes-enfermo"></span></div>
       </div>
       <p class="hint" id="mes-comparacion"></p>
     </div>

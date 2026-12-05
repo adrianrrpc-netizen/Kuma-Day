@@ -130,7 +130,7 @@
     const dia = Object.assign({ habitos: {} }, datos.dias[fecha], cambios);
     const vacio = !dia.animo && !dia.animoNota && !dia.diario && !dia.entrada && !dia.salida &&
       !dia.gym && !dia.gymNota && !dia.peso && !Object.values(dia.habitos).some(Boolean) &&
-      !dia.dormir && !dia.despertar && !dia.skinAm && !dia.skinPm && !dia.entreno && !dia.foto;
+      !dia.dormir && !dia.despertar && !dia.skinAm && !dia.skinPm && !dia.entreno && !dia.foto && !dia.enfermo;
     if (vacio) delete datos.dias[fecha];
     else datos.dias[fecha] = dia;
     guardar();
@@ -308,6 +308,7 @@
       cont.append(b);
     });
     $("animo-nota").value = dia.animoNota || "";
+    renderEnfermo();
 
     // Diario
     $("diario").value = dia.diario || "";
@@ -530,7 +531,7 @@
 
       const animo = ANIMOS.find(function (a) { return a.valor === dia.animo; });
       const tr = el("tr", { className: f === hoy() ? "es-hoy" : "" }, [
-        el("td", { textContent: DIAS_SEMANA[i] + " " + textoAFecha(f).getDate() }),
+        el("td", { textContent: DIAS_SEMANA[i] + " " + textoAFecha(f).getDate() + (dia.enfermo ? " 🤒" : "") }),
         el("td", { textContent: animo ? animo.emoji : "" }),
         el("td", { textContent: h ? formatoHoras(h) : "" }),
         el("td", { textContent: dia.gym ? "✔" : "" }),
@@ -718,6 +719,9 @@
     $("mes-animo").textContent = diasAnimo
       ? ANIMOS[Math.round(sumaAnimo / diasAnimo) - 1].emoji + " " + (sumaAnimo / diasAnimo).toFixed(1)
       : "—";
+
+    const enfMes = fechas.filter(function (f) { return getDia(f).enfermo; }).length;
+    $("mes-enfermo").textContent = enfMes ? "🤒 " + enfMes : "0";
 
     barrasCategoria($("graf-categorias"), porCategoria, null, "Sin gastos este mes.");
 
@@ -967,7 +971,7 @@
     const habitos = datos.config.habitos;
     const filas = [["Fecha", "Día", "Ánimo (1-5)", "Nota ánimo", "Entrada", "Salida", "Horas",
       "Gimnasio", "Qué hiciste", "Peso (kg)", "Música (min, aprox.)", "Diario",
-      "Me dormí", "Me desperté", "Horas de sueño", "Skincare mañana", "Skincare noche", "Entrenamiento", "Foto"].concat(habitos.map(function (h) { return h.nombre; }))];
+      "Me dormí", "Me desperté", "Horas de sueño", "Skincare mañana", "Skincare noche", "Entrenamiento", "Foto", "Enfermo"].concat(habitos.map(function (h) { return h.nombre; }))];
     // Días con algún dato, o solo con música escuchada.
     const todas = Object.keys(Object.assign({}, datos.dias, datos.musica.porDia)).sort();
     todas.forEach(function (f) {
@@ -979,7 +983,7 @@
         d.entrada || "", d.salida || "", h ? h.toFixed(2) : "",
         d.gym ? "Sí" : "", d.gymNota || "", d.peso || "", ms ? Math.round(ms / 60000) : "", d.diario || "",
         d.dormir || "", d.despertar || "", horasSueno(d) ? horasSueno(d).toFixed(2) : "",
-        d.skinAm ? "Sí" : "", d.skinPm ? "Sí" : "", d.entreno ? d.entreno.nombreDia || "" : "", d.foto ? "Sí" : ""
+        d.skinAm ? "Sí" : "", d.skinPm ? "Sí" : "", d.entreno ? d.entreno.nombreDia || "" : "", d.foto ? "Sí" : "", d.enfermo ? "Sí" : ""
       ].concat(habitos.map(function (hab) { return d.habitos[hab.id] ? "Sí" : ""; })));
     });
     descargar("kuma-day-dias-" + hoy() + ".csv", armarCsv(filas), "text/csv");
@@ -1861,6 +1865,30 @@
     ta.setSelectionRange(ta.value.length, ta.value.length);
   });
 
+  // ==================== ENFERMO ====================
+  // Cuenta cuántos días seguidos (hasta la fecha) llevas marcado como enfermo.
+  function rachaEnfermo(fecha) {
+    let n = 0;
+    while (getDia(sumarDias(fecha, -n)).enfermo) n++;
+    return n;
+  }
+  function renderEnfermo() {
+    const on = !!getDia(fechaActual).enfermo;
+    const b = $("enfermo");
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.classList.toggle("activo", on);
+    const info = $("enfermo-info");
+    if (on) {
+      const n = rachaEnfermo(fechaActual);
+      info.textContent = (n > 1 ? "Llevas " + n + " días así. " : "") + "Descansa y toma agua. Este día no cuenta en tus patrones de ánimo.";
+    }
+    info.hidden = !on;
+  }
+  $("enfermo").addEventListener("click", function () {
+    setDia(fechaActual, { enfermo: !getDia(fechaActual).enfermo });
+    renderEnfermo();
+  });
+
   // Avisos en la parte de arriba de "Hoy"
   const avisosCerrados = {};
   let fijosAgregados = [];
@@ -1923,6 +1951,8 @@
     $("sem-sueno").textContent = n ? formatoHoras(suma / n) : "—";
     $("sem-skin").textContent = "☀️ " + am + " · 🌙 " + pm;
     $("sem-entrenos").textContent = entrenos + " de 7";
+    const enf = fechas.filter(function (f) { return getDia(f).enfermo; }).length;
+    $("sem-enfermo").textContent = enf ? "🤒 " + enf : "0";
     renderFotosRango("semana", "sem-fotos", fechas, true);
     renderBusquedaDiario();
   }
@@ -2075,7 +2105,8 @@
     const fin = hoy();
     const fechas = [];
     for (let i = 0; i < 90; i++) fechas.push(sumarDias(fin, -i));
-    const conAnimo = fechas.filter(function (f) { return getDia(f).animo; });
+    // Los días enfermo no cuentan: bajan el ánimo por la enfermedad, no por los hábitos.
+    const conAnimo = fechas.filter(function (f) { const d = getDia(f); return d.animo && !d.enfermo; });
 
     const factores = [
       { txt: "vas al gimnasio", f: function (d) { return !!d.gym; } },
