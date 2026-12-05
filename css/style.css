@@ -617,3 +617,9 @@ mark { background: var(--paja); color: #1a2233; border-radius: 3px; padding: 0 2
 .fila-botones label.btn { color: #fff; font-size: 1rem; }
 .fila-botones label.btn-secundario { color: var(--titulo); }
 .visor { background: #05090f; }
+
+/* Botón "Me sentí mal / enfermo" */
+.btn-enfermo { margin-top: 10px; }
+.btn-enfermo.activo { background: var(--principal); color: #fff; border-color: var(--principal); }
+#enfermo-info { margin-top: 6px; }
+#enfermo-info[hidden] { display: none; }
