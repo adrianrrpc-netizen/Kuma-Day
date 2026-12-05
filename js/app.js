@@ -101,6 +101,12 @@
   }
 
   // Datos guardados con una versión anterior de la app no traen los campos nuevos.
+  const TARJETAS = {
+    animo: "😊 Estado de ánimo", diario: "📖 Diario", foto: "📸 Foto del día", trabajo: "💼 Trabajo",
+    sueno: "😴 Sueño", gym: "🏋️ Gimnasio", skin: "🧴 Cuidado personal", habitos: "✅ Hábitos",
+    dinero: "💰 Dinero", musica: "🎵 Música (Spotify)"
+  };
+
   function completar(d) {
     d.config.presupuestos = d.config.presupuestos || {};
     // Tiempo de música: milisegundos por día y la última canción ya contada.
@@ -111,6 +117,11 @@
     d.config.fijos = d.config.fijos || [];
     d.config.metas = d.config.metas || [];
     d.rutina = d.rutina || programaHombro();
+    // Orden de las tarjetas de Hoy (se agregan al final las que falten, p. ej. en versiones nuevas).
+    d.config.tarjetas = (d.config.tarjetas || []).filter(function (id) { return TARJETAS[id]; });
+    Object.keys(TARJETAS).forEach(function (id) { if (!d.config.tarjetas.includes(id)) d.config.tarjetas.push(id); });
+    d.config.tarjetasOcultas = d.config.tarjetasOcultas || [];
+    if (d.config.encogerLlenas === undefined) d.config.encogerLlenas = true;
     return d;
   }
 
@@ -269,7 +280,7 @@
     document.querySelectorAll(".nav-btn").forEach(function (b) {
       b.classList.toggle("active", b.dataset.tab === nombre);
     });
-    if (nombre === "hoy") renderHoy();
+    if (nombre === "hoy") { colapsoPara = null; renderHoy(); }
     if (nombre === "semana") renderSemana();
     if (nombre === "mes") renderMes();
     if (nombre === "ajustes") renderAjustes();
@@ -1998,6 +2009,7 @@
       $("gym-abrir").textContent = "🏋️ Registrar entrenamiento";
     }
     renderStravaHoy(dia);
+    renderTarjetas(dia);
 
     // Diario: pregunta guía y recuerdos
     $("diario-pregunta-texto").hidden = !preguntaActual;
@@ -2073,6 +2085,106 @@
   $("enfermo").addEventListener("click", function () {
     setDia(fechaActual, { enfermo: !getDia(fechaActual).enfermo });
     renderEnfermo();
+  });
+
+  // ==================== TARJETAS DE HOY: ORDEN, OCULTAR Y ENCOGER ====================
+  let colapsoPara = null;          // fecha para la que ya se decidió qué tarjetas encoger
+  let colapsadas = {};             // { idTarjeta: true }
+
+  // ¿Ya llenaste esta tarjeta hoy?
+  function tarjetaLlena(id, dia) {
+    switch (id) {
+      case "animo": return !!dia.animo;
+      case "diario": return !!(dia.diario || "").trim();
+      case "foto": return !!dia.foto;
+      case "trabajo": return !!(dia.entrada && dia.salida);
+      case "sueno": return !!(dia.dormir && dia.despertar);
+      case "gym": return !!(dia.gym || entrenoTieneSeries(dia.entreno));
+      case "skin": return !!(dia.skinAm && dia.skinPm);
+      case "habitos": return datos.config.habitos.length > 0 && datos.config.habitos.every(function (h) { return dia.habitos[h.id]; });
+      case "dinero": return movimientosDe(fechaActual).length > 0;
+      default: return false;
+    }
+  }
+
+  function renderTarjetas(dia) {
+    const cfg = datos.config;
+    const panel = $("tab-hoy");
+    const fin = $("hoy-ordenar");
+    // Al abrir Hoy o cambiar de día: las que ya llenaste empiezan encogidas.
+    if (colapsoPara !== fechaActual) {
+      colapsadas = {};
+      if (cfg.encogerLlenas) cfg.tarjetas.forEach(function (id) { if (tarjetaLlena(id, dia)) colapsadas[id] = true; });
+      colapsoPara = fechaActual;
+    }
+    cfg.tarjetas.forEach(function (id) {
+      const card = panel.querySelector('[data-tarjeta="' + id + '"]');
+      if (!card) return;
+      panel.insertBefore(card, fin);
+      card.classList.toggle("oculta", cfg.tarjetasOcultas.includes(id));
+      card.classList.toggle("colapsada", !!colapsadas[id]);
+      const h2 = card.querySelector("h2");
+      let marca = h2.querySelector(".tarjeta-marca");
+      if (!marca) {
+        marca = el("span", { className: "tarjeta-marca" });
+        h2.append(marca);
+        h2.setAttribute("role", "button");
+        h2.tabIndex = 0;
+        const alternar = function (e) {
+          if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          colapsadas[id] = !colapsadas[id];
+          card.classList.toggle("colapsada", colapsadas[id]);
+          h2.setAttribute("aria-expanded", colapsadas[id] ? "false" : "true");
+        };
+        h2.addEventListener("click", alternar);
+        h2.addEventListener("keydown", alternar);
+      }
+      h2.setAttribute("aria-expanded", colapsadas[id] ? "false" : "true");
+      card.classList.toggle("llena", tarjetaLlena(id, dia));
+    });
+  }
+
+  function renderCfgTarjetas() {
+    const cfg = datos.config;
+    const ul = $("cfg-tarjetas");
+    ul.innerHTML = "";
+    cfg.tarjetas.forEach(function (id, i) {
+      const visible = el("input", { type: "checkbox", checked: !cfg.tarjetasOcultas.includes(id) });
+      visible.setAttribute("aria-label", "Mostrar " + TARJETAS[id]);
+      visible.addEventListener("change", function () {
+        cfg.tarjetasOcultas = cfg.tarjetasOcultas.filter(function (x) { return x !== id; });
+        if (!visible.checked) cfg.tarjetasOcultas.push(id);
+        guardar();
+        renderCfgTarjetas();
+      });
+      const mover = function (paso) {
+        const j = i + paso;
+        if (j < 0 || j >= cfg.tarjetas.length) return;
+        cfg.tarjetas.splice(j, 0, cfg.tarjetas.splice(i, 1)[0]);
+        guardar();
+        renderCfgTarjetas();
+        ul.children[j].querySelector(paso < 0 ? ".mover-arriba" : ".mover-abajo").focus();
+      };
+      const arriba = el("button", { type: "button", className: "btn-icon mover-arriba", textContent: "▲", disabled: i === 0 });
+      arriba.setAttribute("aria-label", "Subir " + TARJETAS[id]);
+      arriba.addEventListener("click", function () { mover(-1); });
+      const abajo = el("button", { type: "button", className: "btn-icon mover-abajo", textContent: "▼", disabled: i === cfg.tarjetas.length - 1 });
+      abajo.setAttribute("aria-label", "Bajar " + TARJETAS[id]);
+      abajo.addEventListener("click", function () { mover(1); });
+      ul.append(el("li", { className: visible.checked ? "" : "apagada" }, [
+        el("label", {}, [visible, el("span", { textContent: TARJETAS[id] })]), arriba, abajo
+      ]));
+    });
+    $("cfg-encoger").checked = !!cfg.encogerLlenas;
+  }
+  $("cfg-encoger").addEventListener("change", function (e) {
+    datos.config.encogerLlenas = e.target.checked;
+    guardar();
+  });
+  $("hoy-ordenar").addEventListener("click", function () {
+    mostrarTab("ajustes");
+    $("cfg-tarjetas-card").scrollIntoView({ block: "start" });
   });
 
   // Avisos en la parte de arriba de "Hoy"
@@ -2546,6 +2658,7 @@
 
   function renderAjustesExtras() {
     const cfg = datos.config;
+    renderCfgTarjetas();
     document.querySelectorAll('input[name="tema"]').forEach(function (r) { r.checked = r.value === cfg.tema; });
     $("recordatorio-hora").value = cfg.recordatorio.hora || "";
     $("recordatorio-app").checked = !!cfg.recordatorio.app;

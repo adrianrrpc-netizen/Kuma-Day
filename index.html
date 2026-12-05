@@ -29,7 +29,7 @@
     <p class="fecha-texto" id="fecha-texto"></p>
     <div id="avisos-hoy"></div>
 
-    <div class="card">
+    <div class="card" data-tarjeta="animo">
       <h2>Estado de ánimo</h2>
       <div class="animo-opciones" id="animo-opciones"></div>
       <textarea id="animo-nota" rows="2" placeholder="Nota (opcional): ¿cómo te sentiste hoy?"></textarea>
@@ -37,7 +37,7 @@
       <p class="hint" id="enfermo-info" hidden></p>
     </div>
 
-    <div class="card">
+    <div class="card" data-tarjeta="diario">
       <h2>Diario</h2>
       <button type="button" class="btn-chip" id="diario-pregunta">💭 Dame una pregunta</button>
       <button type="button" class="pregunta-guia" id="diario-pregunta-texto" hidden></button>
@@ -46,7 +46,7 @@
       <div id="diario-recuerdos"></div>
     </div>
 
-    <div class="card">
+    <div class="card" data-tarjeta="foto">
       <h2>📸 Foto del día <span class="racha" id="foto-racha"></span></h2>
       <div id="foto-dia"></div>
       <div class="fila fila-botones">
@@ -60,7 +60,7 @@
       <div id="foto-recuerdo"></div>
     </div>
 
-    <div class="card">
+    <div class="card" data-tarjeta="trabajo">
       <h2>Trabajo</h2>
       <div class="fila">
         <label>Entrada <input type="time" id="trabajo-entrada"></label>
@@ -69,7 +69,7 @@
       <p class="resultado" id="trabajo-horas"></p>
     </div>
 
-    <div class="card">
+    <div class="card" data-tarjeta="sueno">
       <h2>Sueño</h2>
       <div class="fila">
         <label>Me dormí <input type="time" id="sueno-dormir"></label>
@@ -78,7 +78,7 @@
       <p class="resultado" id="sueno-horas"></p>
     </div>
 
-    <div class="card">
+    <div class="card" data-tarjeta="gym">
       <h2>Gimnasio</h2>
       <label class="check-grande"><input type="checkbox" id="gym-fui"> Fui al gimnasio <span class="racha" id="gym-racha"></span></label>
       <input type="text" id="gym-nota" placeholder="¿Qué hiciste? (pierna, pecho, cardio...)">
@@ -91,19 +91,19 @@
       <button type="button" class="btn btn-secundario btn-ancho" id="gym-abrir">🏋️ Registrar entrenamiento</button>
     </div>
 
-    <div class="card">
+    <div class="card" data-tarjeta="skin">
       <h2>Cuidado personal</h2>
       <label class="check-grande"><input type="checkbox" id="skin-am"> ☀️ Rutina de la mañana <span class="racha" id="skin-am-racha"></span></label>
       <label class="check-grande"><input type="checkbox" id="skin-pm"> 🌙 Rutina de la noche <span class="racha" id="skin-pm-racha"></span></label>
     </div>
 
-    <div class="card">
+    <div class="card" data-tarjeta="habitos">
       <h2>Hábitos</h2>
       <div id="habitos-lista"></div>
       <p class="hint" id="habitos-vacio">No tienes hábitos. Agrégalos en Ajustes.</p>
     </div>
 
-    <div class="card">
+    <div class="card" data-tarjeta="dinero">
       <h2>Dinero</h2>
       <form id="form-movimiento">
         <div class="tipo-toggle">
@@ -125,7 +125,7 @@
       <ul class="movimientos" id="movimientos-dia"></ul>
     </div>
 
-    <div class="card" id="card-musica" hidden>
+    <div class="card" id="card-musica" data-tarjeta="musica" hidden>
       <h2>Música</h2>
       <div class="sonando">
         <img id="spot-portada" alt="" hidden>
@@ -143,6 +143,7 @@
       <p class="hint" id="spot-mensaje"></p>
     </div>
 
+    <button type="button" class="btn-chip btn-ordenar" id="hoy-ordenar">✏️ Ordenar u ocultar tarjetas</button>
   </section>
 
   <!-- ==================== SEMANA ==================== -->
@@ -339,6 +340,13 @@
         <label><input type="radio" name="tema" value="light"> ☀️ Claro</label>
         <label><input type="radio" name="tema" value="dark"> 🌙 Oscuro</label>
       </div>
+    </div>
+
+    <div class="card" id="cfg-tarjetas-card">
+      <h2>Tarjetas de Hoy</h2>
+      <p class="hint">Cámbialas de lugar con las flechas y quita la palomita para ocultar las que no uses. En Hoy, toca el título de una tarjeta para encogerla o abrirla.</p>
+      <ul class="lista-tarjetas" id="cfg-tarjetas"></ul>
+      <label class="check-grande"><input type="checkbox" id="cfg-encoger"> Encoger solas las que ya llenaste</label>
     </div>
 
     <div class="card">
