@@ -147,7 +147,7 @@ body {
   color: var(--gris);
 }
 
-input[type="text"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
   width: 100%;
   font: inherit;
   padding: 10px;
@@ -413,7 +413,7 @@ button:focus-visible, .btn:focus-within { outline: 3px solid rgba(232, 185, 49, 
 .controles .btn-icon { font-size: 1.2rem; width: 52px; height: 44px; padding: 0; }
 .controles .btn-play { background: var(--principal); color: #fff; border-color: var(--principal); }
 code { font-size: 0.85rem; word-break: break-all; background: var(--fondo); padding: 2px 4px; border-radius: 4px; }
-#spot-conectar, #spot-desconectar, #strava-conectar, #strava-sync, #strava-desconectar { display: block; width: 100%; margin-top: 8px; }
+#spot-conectar, #spot-desconectar { display: block; width: 100%; }
 #spot-conectar[hidden], #spot-desconectar[hidden] { display: none; }
 
 /* Diario */
@@ -623,14 +623,6 @@ mark { background: var(--paja); color: #1a2233; border-radius: 3px; padding: 0 2
 .btn-enfermo.activo { background: var(--principal); color: #fff; border-color: var(--principal); }
 #enfermo-info { margin-top: 6px; }
 #enfermo-info[hidden] { display: none; }
-
-/* Entrenamientos del reloj (Strava) */
-#strava-hoy:not(:empty) { margin: 8px 0; display: grid; gap: 6px; }
-.strava-act { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px;
-  background: var(--campo); border-left: 4px solid var(--nami); }
-.strava-act small { color: var(--gris); }
-#strava-hoy .btn-chip { justify-self: start; }
-#strava-conectar[hidden], #strava-sync[hidden], #strava-desconectar[hidden] { display: none; }
 
 /* Tarjetas de Hoy: ocultar, encoger y marca de "ya llenaste" */
 #tab-hoy .card.oculta { display: none; }

@@ -141,7 +141,7 @@
     const dia = Object.assign({ habitos: {} }, datos.dias[fecha], cambios);
     const vacio = !dia.animo && !dia.animoNota && !dia.diario && !dia.entrada && !dia.salida &&
       !dia.gym && !dia.gymNota && !dia.peso && !Object.values(dia.habitos).some(Boolean) &&
-      !dia.dormir && !dia.despertar && !dia.skinAm && !dia.skinPm && !dia.entreno && !dia.foto && !dia.enfermo && !(dia.strava && dia.strava.length);
+      !dia.dormir && !dia.despertar && !dia.skinAm && !dia.skinPm && !dia.entreno && !dia.foto && !dia.enfermo;
     if (vacio) delete datos.dias[fecha];
     else datos.dias[fecha] = dia;
     guardar();
@@ -914,7 +914,6 @@
       : "Todavía no has descargado ningún respaldo.";
 
     renderSpotifyAjustes();
-    renderStravaAjustes();
     renderAjustesExtras();
   }
 
@@ -983,7 +982,7 @@
     const habitos = datos.config.habitos;
     const filas = [["Fecha", "Día", "Ánimo (1-5)", "Nota ánimo", "Entrada", "Salida", "Horas",
       "Gimnasio", "Qué hiciste", "Peso (kg)", "Música (min, aprox.)", "Diario",
-      "Me dormí", "Me desperté", "Horas de sueño", "Skincare mañana", "Skincare noche", "Entrenamiento", "Foto", "Enfermo", "Actividades del reloj"].concat(habitos.map(function (h) { return h.nombre; }))];
+      "Me dormí", "Me desperté", "Horas de sueño", "Skincare mañana", "Skincare noche", "Entrenamiento", "Foto", "Enfermo"].concat(habitos.map(function (h) { return h.nombre; }))];
     // Días con algún dato, o solo con música escuchada.
     const todas = Object.keys(Object.assign({}, datos.dias, datos.musica.porDia)).sort();
     todas.forEach(function (f) {
@@ -995,7 +994,7 @@
         d.entrada || "", d.salida || "", h ? h.toFixed(2) : "",
         d.gym ? "Sí" : "", d.gymNota || "", d.peso || "", ms ? Math.round(ms / 60000) : "", d.diario || "",
         d.dormir || "", d.despertar || "", horasSueno(d) ? horasSueno(d).toFixed(2) : "",
-        d.skinAm ? "Sí" : "", d.skinPm ? "Sí" : "", d.entreno ? d.entreno.nombreDia || "" : "", d.foto ? "Sí" : "", d.enfermo ? "Sí" : "", (d.strava || []).map(function (a) { return a.tipo.replace(/^\S+ /, "") + " " + Math.round(a.duracion / 60) + " min" + (a.calorias ? " " + a.calorias + " kcal" : ""); }).join("; ")
+        d.skinAm ? "Sí" : "", d.skinPm ? "Sí" : "", d.entreno ? d.entreno.nombreDia || "" : "", d.foto ? "Sí" : "", d.enfermo ? "Sí" : ""
       ].concat(habitos.map(function (hab) { return d.habitos[hab.id] ? "Sí" : ""; })));
     });
     descargar("kuma-day-dias-" + hoy() + ".csv", armarCsv(filas), "text/csv");
@@ -1123,7 +1122,6 @@
   async function spotAlRegresar() {
     const q = new URLSearchParams(location.search);
     if (!q.has("code") && !q.has("error")) return;
-    if (q.get("state") === "strava") return stravaAlRegresar(q);
     history.replaceState(null, "", spotRedirect());
     const s = spotLeer();
     if (q.has("error") || !s.verifier) {
@@ -1272,189 +1270,6 @@
     const s = spotLeer();
     spotGuardar({ clientId: s.clientId });
     renderAjustes();
-  });
-
-  // ==================== STRAVA (entrenamientos de Mi Fitness) ====================
-  // Mi Fitness sube tus entrenamientos a Strava y Kuma Day los lee de ahí.
-  // Strava pide Client ID + Client Secret de tu propia "app" de Strava; se guardan solo en este celular.
-  // Los entrenamientos se copian a datos.dias[fecha].strava para que entren en el respaldo.
-  const STRAVA_KEY = "kumaDay_strava"; // { clientId, secret, token, refresh, expira, ultimaSync }
-  const STRAVA_TIPOS = {
-    Run: "🏃 Correr", Walk: "🚶 Caminar", Hike: "🥾 Senderismo", Ride: "🚴 Bici", VirtualRide: "🚴 Bici fija",
-    WeightTraining: "🏋️ Pesas", Workout: "💪 Entrenamiento", Yoga: "🧘 Yoga", Swim: "🏊 Nadar",
-    Elliptical: "⚙️ Elíptica", StairStepper: "🪜 Escaladora", Rowing: "🚣 Remo", HighIntensityIntervalTraining: "🔥 HIIT",
-    Soccer: "⚽ Fútbol", Basketball: "🏀 Básquet", Crossfit: "🏋️ Crossfit", Pilates: "🧘 Pilates", TrailRun: "🏃 Trail"
-  };
-
-  function stravaLeer() {
-    try { return JSON.parse(localStorage.getItem(STRAVA_KEY)) || {}; } catch (e) { return {}; }
-  }
-  function stravaGuardar(s) { localStorage.setItem(STRAVA_KEY, JSON.stringify(s)); }
-  function stravaConectado() { return !!stravaLeer().refresh; }
-
-  function stravaConectar() {
-    const clientId = $("strava-client-id").value.trim();
-    const secret = $("strava-secret").value.trim();
-    if (!clientId || !secret) { alert("Primero pega tu Client ID y tu Client Secret de Strava."); return; }
-    stravaGuardar({ clientId: clientId, secret: secret });
-    const params = new URLSearchParams({
-      client_id: clientId, response_type: "code", redirect_uri: spotRedirect(),
-      approval_prompt: "auto", scope: "read,activity:read_all", state: "strava"
-    });
-    location.href = "https://www.strava.com/oauth/mobile/authorize?" + params;
-  }
-
-  async function stravaPedirToken(params) {
-    const s = stravaLeer();
-    const r = await fetch("https://www.strava.com/oauth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams(Object.assign({ client_id: s.clientId, client_secret: s.secret }, params))
-    });
-    if (!r.ok) throw new Error("Strava rechazó el permiso (" + r.status + "). Revisa tu Client ID y Client Secret.");
-    const t = await r.json();
-    s.token = t.access_token;
-    if (t.refresh_token) s.refresh = t.refresh_token;
-    s.expira = (t.expires_at - 60) * 1000;
-    stravaGuardar(s);
-  }
-
-  async function stravaAlRegresar(q) {
-    history.replaceState(null, "", spotRedirect());
-    if (q.has("error")) { alert("No se conectó Strava."); return; }
-    if (!/activity:read/.test(q.get("scope") || "")) {
-      alert("Para traer tus entrenamientos, deja marcada la casilla de ver tus actividades al conectar Strava.");
-      return;
-    }
-    try {
-      await stravaPedirToken({ grant_type: "authorization_code", code: q.get("code") });
-      await stravaSincronizar(true);
-    } catch (e) {
-      alert(e.message);
-    }
-  }
-
-  async function strava(ruta) {
-    let s = stravaLeer();
-    if (!s.token || Date.now() > s.expira) {
-      await stravaPedirToken({ grant_type: "refresh_token", refresh_token: s.refresh });
-      s = stravaLeer();
-    }
-    const r = await fetch("https://www.strava.com/api/v3" + ruta, { headers: { Authorization: "Bearer " + s.token } });
-    if (r.status === 429) throw new Error("Strava pidió esperar unos minutos.");
-    if (!r.ok) throw new Error("Error de Strava (" + r.status + ")");
-    return r.json();
-  }
-
-  function stravaTipo(a) { return STRAVA_TIPOS[a.sport_type] || STRAVA_TIPOS[a.type] || "⌚ " + (a.sport_type || a.type || "Actividad"); }
-
-  // Trae las actividades nuevas (la primera vez, los últimos 30 días).
-  let stravaSincronizando = false;
-  async function stravaSincronizar(forzar) {
-    if (!stravaConectado() || stravaSincronizando) return;
-    const s = stravaLeer();
-    if (!forzar && s.ultimaSync && Date.now() - s.ultimaSync < 10 * 60000) return; // máximo cada 10 min
-    stravaSincronizando = true;
-    $("strava-estado").textContent = "Sincronizando…";
-    try {
-      // Pedimos desde 2 días antes de la última vez, por si Mi Fitness subió algo con retraso.
-      const desde = s.ultimaSync ? s.ultimaSync - 2 * 86400000 : Date.now() - 30 * 86400000;
-      let lista = [];
-      for (let pag = 1; pag <= 5; pag++) {
-        const parte = await strava("/athlete/activities?per_page=100&page=" + pag + "&after=" + Math.floor(desde / 1000));
-        lista = lista.concat(parte);
-        if (parte.length < 100) break;
-      }
-      const yaGuardadas = {}, fechaDe = {};
-      Object.keys(datos.dias).forEach(function (f) {
-        (datos.dias[f].strava || []).forEach(function (a) { yaGuardadas[a.id] = a; fechaDe[a.id] = f; });
-      });
-      let nuevas = 0, detalles = 0;
-      for (const a of lista) {
-        const prev = yaGuardadas[a.id];
-        let calorias = prev ? prev.calorias : null;
-        // Las calorías solo vienen en el detalle de cada actividad (una consulta por actividad).
-        if (!prev && detalles < 30) {
-          try { const det = await strava("/activities/" + a.id); calorias = det.calories || null; detalles++; } catch (e) { /* sin calorías */ }
-        }
-        const fecha = a.start_date_local.slice(0, 10);
-        const act = {
-          id: a.id, nombre: a.name, tipo: stravaTipo(a), hora: a.start_date_local.slice(11, 16),
-          duracion: a.moving_time || a.elapsed_time || 0, distancia: a.distance || 0,
-          calorias: calorias ? Math.round(calorias) : null,
-          fcProm: a.average_heartrate ? Math.round(a.average_heartrate) : null,
-          fcMax: a.max_heartrate ? Math.round(a.max_heartrate) : null
-        };
-        if (prev && fechaDe[a.id] !== fecha) stravaQuitar(fechaDe[a.id], a.id);
-        const dia = getDia(fecha);
-        const otras = (dia.strava || []).filter(function (x) { return x.id !== a.id; });
-        setDia(fecha, { strava: otras.concat([act]).sort(function (x, y) { return x.hora < y.hora ? -1 : 1; }) });
-        if (!prev) nuevas++;
-      }
-      s.ultimaSync = Date.now();
-      const s2 = stravaLeer(); s2.ultimaSync = s.ultimaSync; stravaGuardar(s2);
-      $("strava-estado").textContent = "✔ Conectado · " + (nuevas ? nuevas + (nuevas === 1 ? " actividad nueva" : " actividades nuevas") : "al día");
-      if (nuevas && !$("tab-hoy").hidden) renderHoy();
-    } catch (e) {
-      $("strava-estado").textContent = "No se pudo sincronizar: " + e.message;
-    } finally {
-      stravaSincronizando = false;
-    }
-  }
-  function stravaQuitar(fecha, id) {
-    const dia = getDia(fecha);
-    setDia(fecha, { strava: (dia.strava || []).filter(function (x) { return x.id !== id; }) });
-  }
-
-  function formatoDuracion(seg) {
-    const h = Math.floor(seg / 3600), m = Math.round((seg % 3600) / 60);
-    return h ? h + " h " + (m ? m + " min" : "") : m + " min";
-  }
-
-  function renderStravaHoy(dia) {
-    const cont = $("strava-hoy");
-    cont.innerHTML = "";
-    (dia.strava || []).forEach(function (a) {
-      const datosAct = [formatoDuracion(a.duracion)];
-      if (a.distancia >= 100) datosAct.push((a.distancia / 1000).toFixed(2) + " km");
-      if (a.calorias) datosAct.push("🔥 " + a.calorias + " kcal");
-      if (a.fcProm) datosAct.push("❤️ " + a.fcProm + (a.fcMax ? "–" + a.fcMax : "") + " lpm");
-      cont.append(el("div", { className: "strava-act" }, [
-        el("strong", { textContent: a.tipo + " · " + a.hora }),
-        el("small", { textContent: datosAct.join(" · ") })
-      ]));
-    });
-    if ((dia.strava || []).length && !dia.gym && /Pesas|Entrenamiento|Crossfit|HIIT/.test(dia.strava.map(function (a) { return a.tipo; }).join())) {
-      const b = el("button", { type: "button", className: "btn-chip", textContent: "✔ Marcar \"Fui al gimnasio\"" });
-      b.addEventListener("click", function () { setDia(fechaActual, { gym: true }); renderHoy(); });
-      cont.append(b);
-    }
-  }
-
-  function renderStravaAjustes() {
-    const s = stravaLeer();
-    $("strava-client-id").value = s.clientId || "";
-    $("strava-secret").value = s.secret || "";
-    $("strava-dominio").textContent = location.hostname;
-    const conectado = stravaConectado();
-    if (!stravaSincronizando) $("strava-estado").textContent = conectado
-      ? "✔ Conectado" + (s.ultimaSync ? " · última vez " + new Date(s.ultimaSync).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" }) : "")
-      : "";
-    $("strava-conectar").hidden = conectado;
-    $("strava-sync").hidden = !conectado;
-    $("strava-desconectar").hidden = !conectado;
-  }
-
-  $("strava-conectar").addEventListener("click", stravaConectar);
-  $("strava-sync").addEventListener("click", function () { stravaSincronizar(true); });
-  $("strava-desconectar").addEventListener("click", function () {
-    if (!confirm("¿Desconectar Strava? Los entrenamientos que ya se trajeron se quedan.")) return;
-    const s = stravaLeer();
-    stravaGuardar({ clientId: s.clientId, secret: s.secret });
-    renderAjustes();
-  });
-  document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") stravaSincronizar(false);
   });
 
   // ==================== RUTINA DEL GYM ====================
@@ -2008,7 +1823,6 @@
       if (sug) res.append(el("p", { className: "hint", textContent: "Te toca: " + sug.dia.nombre }));
       $("gym-abrir").textContent = "🏋️ Registrar entrenamiento";
     }
-    renderStravaHoy(dia);
     renderTarjetas(dia);
 
     // Diario: pregunta guía y recuerdos
@@ -2249,10 +2063,6 @@
     $("sem-sueno").textContent = n ? formatoHoras(suma / n) : "—";
     $("sem-skin").textContent = "☀️ " + am + " · 🌙 " + pm;
     $("sem-entrenos").textContent = entrenos + " de 7";
-    let actN = 0, actSeg = 0, actKcal = 0;
-    fechas.forEach(function (f) { (getDia(f).strava || []).forEach(function (a) { actN++; actSeg += a.duracion; actKcal += a.calorias || 0; }); });
-    $("sem-reloj").textContent = actN ? actN + " · " + formatoDuracion(actSeg) : "—";
-    $("sem-reloj-kcal").textContent = actKcal ? "🔥 Quemaste " + actKcal.toLocaleString("es-MX") + " kcal en tus entrenamientos del reloj." : "";
     const enf = fechas.filter(function (f) { return getDia(f).enfermo; }).length;
     $("sem-enfermo").textContent = enf ? "🤒 " + enf : "0";
     renderFotosRango("semana", "sem-fotos", fechas, true);
@@ -3066,7 +2876,7 @@
   // Si venimos de iniciar sesión en Spotify, primero termina la conexión y luego muestra la app.
   aplicarFijos();
   pedirAlmacenamientoPersistente();
-  spotAlRegresar().finally(function () { mostrarTab("hoy"); stravaSincronizar(false); });
+  spotAlRegresar().finally(function () { mostrarTab("hoy"); });
   sincronizarMarcasFotos().then(function (cambio) { if (cambio && !$("tab-hoy").hidden) renderHoy(); });
 
   // El service worker permite instalar la app y usarla sin internet.

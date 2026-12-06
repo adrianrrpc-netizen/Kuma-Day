@@ -87,7 +87,6 @@
       </label>
       <p class="hint" id="peso-meta"></p>
       <div id="gym-resumen"></div>
-      <div id="strava-hoy"></div>
       <button type="button" class="btn btn-secundario btn-ancho" id="gym-abrir">🏋️ Registrar entrenamiento</button>
     </div>
 
@@ -178,9 +177,7 @@
         <div><span class="label">Skincare</span><span class="valor" id="sem-skin"></span></div>
         <div><span class="label">Entrenos</span><span class="valor" id="sem-entrenos"></span></div>
         <div><span class="label">Días enfermo</span><span class="valor" id="sem-enfermo"></span></div>
-        <div><span class="label">Reloj (Strava)</span><span class="valor" id="sem-reloj"></span></div>
       </div>
-      <p class="hint" id="sem-reloj-kcal"></p>
       <p class="hint" id="sem-peso"></p>
       <p class="hint" id="sem-musica"></p>
       <h3>Hábitos</h3>
@@ -440,22 +437,6 @@
       <p class="resultado" id="spot-estado"></p>
       <button type="button" class="btn" id="spot-conectar">Conectar con Spotify</button>
       <button type="button" class="btn btn-secundario" id="spot-desconectar" hidden>Desconectar</button>
-    </div>
-
-    <div class="card">
-      <h2>Mi Fitness (vía Strava)</h2>
-      <p class="hint">Trae los entrenamientos de tu reloj: tipo, duración, calorías y ritmo cardiaco. En Mi Fitness: Perfil → Third-party data → Strava.</p>
-      <label class="label-campo">Client ID
-        <input type="text" id="strava-client-id" placeholder="De strava.com/settings/api" autocomplete="off" spellcheck="false" inputmode="numeric">
-      </label>
-      <label class="label-campo">Client Secret
-        <input type="password" id="strava-secret" placeholder="De strava.com/settings/api" autocomplete="off" spellcheck="false">
-      </label>
-      <p class="hint">Dominio que debes poner en "Authorization Callback Domain":<br><code id="strava-dominio"></code></p>
-      <p class="resultado" id="strava-estado"></p>
-      <button type="button" class="btn" id="strava-conectar">Conectar con Strava</button>
-      <button type="button" class="btn" id="strava-sync" hidden>🔄 Sincronizar ahora</button>
-      <button type="button" class="btn btn-secundario" id="strava-desconectar" hidden>Desconectar</button>
     </div>
 
     <div class="card">
