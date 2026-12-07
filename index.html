@@ -339,6 +339,22 @@
       </div>
     </div>
 
+    <div class="card" id="wall-card">
+      <h2>🖼️ Fondo de pantalla</h2>
+      <p class="hint">Crea un fondo para tu celular con tus datos. Se ve mejor en la pantalla de bloqueo. Vuelve a crearlo de vez en cuando para que se actualice.</p>
+      <div class="wall-grads" id="wall-grads" role="radiogroup" aria-label="Degradado"></div>
+      <div class="wall-opciones">
+        <label class="check-grande"><input type="checkbox" id="wall-anio"> Cuadrícula del año (tu ánimo)</label>
+        <label class="check-grande"><input type="checkbox" id="wall-gym"> Qué te toca en el gym</label>
+        <label class="check-grande"><input type="checkbox" id="wall-rachas"> Rachas</label>
+        <label class="check-grande"><input type="checkbox" id="wall-peso"> Meta de peso</label>
+      </div>
+      <canvas id="wall-canvas" class="wall-preview" aria-label="Vista previa del fondo de pantalla"></canvas>
+      <button type="button" class="btn" id="wall-descargar">📥 Descargar imagen</button>
+      <button type="button" class="btn btn-secundario" id="wall-compartir" hidden>📤 Compartir / poner de fondo</button>
+      <p class="hint">Para ponerla: abre la imagen en tu Galería → ⋮ → <em>Establecer como fondo de pantalla</em>.</p>
+    </div>
+
     <div class="card" id="cfg-tarjetas-card">
       <h2>Tarjetas de Hoy</h2>
       <p class="hint">Cámbialas de lugar con las flechas y quita la palomita para ocultar las que no uses. En Hoy, toca el título de una tarjeta para encogerla o abrirla.</p>
