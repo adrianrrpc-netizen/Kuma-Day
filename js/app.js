@@ -1412,30 +1412,46 @@
     return datos.rutina.dias.find(function (d) { return d.id === id; }) || null;
   }
 
-  // El día de rutina que sigue después del último que registraste.
+  // El día de rutina que toca. Recorre lo que registraste en orden:
+  // - Si hiciste el que tocaba, avanzas al siguiente.
+  // - Si lo cambiaste por otro (cambioDe), el que tocaba sigue pendiente y el que
+  //   adelantaste se salta cuando llegues a él. Ej.: tocaba Día 2 y descansaste (Día 4):
+  //   luego Día 2 → Día 3 → Día 5.
+  // - Registros viejos sin cambioDe: la rutina sigue después de lo que hiciste.
   function diaSugerido(fecha) {
     const dias = datos.rutina.dias;
-    if (!dias.length) return null;
+    const n = dias.length;
+    if (!n) return null;
     const previas = Object.keys(datos.dias).filter(function (f) {
       return f < fecha && datos.dias[f].entreno && datos.dias[f].entreno.rutinaDiaId;
     }).sort();
     if (!previas.length) return { dia: dias[0], despuesDe: null };
-    const siguiente = function (id) {
-      const i = dias.findIndex(function (d) { return d.id === id; });
-      return dias[(i + 1) % dias.length];
+    const indice = function (id) { return dias.findIndex(function (d) { return d.id === id; }); };
+    const saltar = function (p, adelantados) {
+      for (let k = 0; k < n && adelantados.has(dias[p].id); k++) { adelantados.delete(dias[p].id); p = (p + 1) % n; }
+      return p;
     };
-    const ult = datos.dias[previas[previas.length - 1]].entreno;
-    // Si cambiaste el día que tocaba (p. ej. descansaste en vez de hacer Espalda), el que saltaste va primero.
-    if (ult.cambioDe && ult.cambioDe !== ult.rutinaDiaId && diaRutina(ult.cambioDe)) {
-      return { dia: diaRutina(ult.cambioDe), despuesDe: ult.nombreDia, pendiente: true };
-    }
-    // Y ya que lo recuperaste, sigue después del día que adelantaste.
-    const ant = previas.length > 1 ? datos.dias[previas[previas.length - 2]].entreno : null;
-    if (ant && ant.cambioDe && ant.cambioDe === ult.rutinaDiaId && diaRutina(ant.rutinaDiaId)) {
-      return { dia: siguiente(ant.rutinaDiaId), despuesDe: ult.nombreDia };
-    }
-    return { dia: siguiente(ult.rutinaDiaId), despuesDe: ult.nombreDia };
+    let p = 0;
+    const adelantados = new Set();
+    let ult = null;
+    previas.forEach(function (f) {
+      const e = datos.dias[f].entreno;
+      const i = indice(e.rutinaDiaId);
+      if (i < 0) return;
+      p = saltar(p, adelantados);
+      if (e.rutinaDiaId === dias[p].id) p = (i + 1) % n;
+      else if (e.cambioDe) adelantados.add(e.rutinaDiaId);
+      else { p = (i + 1) % n; adelantados.clear(); }
+      ult = e;
+    });
+    p = saltar(p, new Set(adelantados));
+    return {
+      dia: dias[p],
+      despuesDe: ult ? ult.nombreDia : null,
+      pendiente: !!(ult && ult.cambioDe && ult.rutinaDiaId !== dias[p].id && ult.cambioDe === dias[p].id)
+    };
   }
+
 
   let gymEleccion = { fecha: "", id: "" }; // día de rutina elegido en pantalla, antes de registrar algo
 
