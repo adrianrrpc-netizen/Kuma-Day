@@ -101,6 +101,12 @@
   }
 
   // Datos guardados con una versión anterior de la app no traen los campos nuevos.
+  const TARJETAS = {
+    animo: "😊 Estado de ánimo", diario: "📖 Diario", foto: "📸 Foto del día", trabajo: "💼 Trabajo",
+    sueno: "😴 Sueño", gym: "🏋️ Gimnasio", skin: "🧴 Cuidado personal", habitos: "✅ Hábitos",
+    dinero: "💰 Dinero", musica: "🎵 Música (Spotify)"
+  };
+
   function completar(d) {
     d.config.presupuestos = d.config.presupuestos || {};
     // Tiempo de música: milisegundos por día y la última canción ya contada.
@@ -111,6 +117,12 @@
     d.config.fijos = d.config.fijos || [];
     d.config.metas = d.config.metas || [];
     d.rutina = d.rutina || programaHombro();
+    // Orden de las tarjetas de Hoy (se agregan al final las que falten, p. ej. en versiones nuevas).
+    d.config.tarjetas = (d.config.tarjetas || []).filter(function (id) { return TARJETAS[id]; });
+    Object.keys(TARJETAS).forEach(function (id) { if (!d.config.tarjetas.includes(id)) d.config.tarjetas.push(id); });
+    d.config.tarjetasOcultas = d.config.tarjetasOcultas || [];
+    if (d.config.encogerLlenas === undefined) d.config.encogerLlenas = true;
+    d.config.wall = Object.assign({ grad: "mar", anio: true, gym: true, rachas: true, peso: true }, d.config.wall);
     return d;
   }
 
@@ -269,7 +281,7 @@
     document.querySelectorAll(".nav-btn").forEach(function (b) {
       b.classList.toggle("active", b.dataset.tab === nombre);
     });
-    if (nombre === "hoy") renderHoy();
+    if (nombre === "hoy") { colapsoPara = null; renderHoy(); }
     if (nombre === "semana") renderSemana();
     if (nombre === "mes") renderMes();
     if (nombre === "ajustes") renderAjustes();
@@ -1400,7 +1412,8 @@
     return datos.rutina.dias.find(function (d) { return d.id === id; }) || null;
   }
 
-  // El día de rutina que sigue después del último que registraste.
+  // Sugerencia: el día de rutina que sigue después del último que registraste.
+  // Solo es una idea; tú eliges qué hiciste.
   function diaSugerido(fecha) {
     const dias = datos.rutina.dias;
     if (!dias.length) return null;
@@ -1413,14 +1426,14 @@
     return { dia: dias[(i + 1) % dias.length], despuesDe: ult.nombreDia };
   }
 
+
+
   let gymEleccion = { fecha: "", id: "" }; // día de rutina elegido en pantalla, antes de registrar algo
 
   function diaElegido() {
     const ent = getDia(fechaActual).entreno;
     if (ent && ent.rutinaDiaId) return ent.rutinaDiaId;
-    if (gymEleccion.fecha === fechaActual) return gymEleccion.id;
-    const sug = diaSugerido(fechaActual);
-    return sug ? sug.dia.id : "";
+    return gymEleccion.fecha === fechaActual ? gymEleccion.id : "";
   }
 
   function fechaGym(f) {
@@ -1442,10 +1455,16 @@
     }
     sel.value = elegido;
 
+    // Sugerencia que puedes tocar para usarla (solo si todavía no eliges nada).
     const sug = diaSugerido(fechaActual);
-    $("gym-sugerencia").textContent = !ent && sug && sug.despuesDe && sug.dia.id === elegido
-      ? "Te toca este porque lo último que registraste fue " + sug.despuesDe + "."
-      : "";
+    const cajaSug = $("gym-sugerencia");
+    cajaSug.innerHTML = "";
+    if (!ent && !elegido && sug) {
+      const b = el("button", { type: "button", className: "btn-chip", textContent: "💡 Sugerido: " + sug.dia.nombre });
+      b.addEventListener("click", function () { $("gym-rutina-dia").value = sug.dia.id; $("gym-rutina-dia").dispatchEvent(new Event("change")); });
+      cajaSug.append(b);
+      if (sug.despuesDe) cajaSug.append(el("small", { className: "sug-razon", textContent: "Lo último que registraste fue " + sug.despuesDe + "." }));
+    }
 
     renderEjercicios(elegido);
     renderProgreso();
@@ -1458,7 +1477,7 @@
     const rd = diaRutina(id);
     if (!rd) {
       cont.append(el("p", { className: "hint", textContent: datos.rutina.dias.length
-        ? "Elige qué día de tu rutina toca."
+        ? "Elige arriba qué día de tu rutina vas a hacer."
         : "Todavía no tienes rutina. Agrégala abajo en \"Mi rutina\"." }));
       return;
     }
@@ -1554,7 +1573,13 @@
         return;
       }
     }
-    if (ent) setDia(fechaActual, { entreno: null });
+    const rd = diaRutina(id);
+    if (rd && (rd.descanso || !rd.ejercicios.length)) {
+      // El descanso se guarda de una vez (no hay series que registrar).
+      setDia(fechaActual, { entreno: { rutinaDiaId: rd.id, nombreDia: rd.nombre, ejercicios: {}, descanso: true } });
+    } else if (ent) {
+      setDia(fechaActual, { entreno: null });
+    }
     gymEleccion = { fecha: fechaActual, id: id };
     renderGym();
   });
@@ -1809,9 +1834,11 @@
       $("gym-abrir").textContent = "Ver entrenamiento";
     } else {
       const sug = datos.rutina.dias.length ? diaSugerido(fechaActual) : null;
-      if (sug) res.append(el("p", { className: "hint", textContent: "Te toca: " + sug.dia.nombre }));
+      if (ent && ent.descanso) res.append(el("p", { className: "resultado", textContent: "😴 " + ent.nombreDia }));
+      else if (sug) res.append(el("p", { className: "hint", textContent: "💡 Sugerido: " + sug.dia.nombre }));
       $("gym-abrir").textContent = "🏋️ Registrar entrenamiento";
     }
+    renderTarjetas(dia);
 
     // Diario: pregunta guía y recuerdos
     $("diario-pregunta-texto").hidden = !preguntaActual;
@@ -1887,6 +1914,316 @@
   $("enfermo").addEventListener("click", function () {
     setDia(fechaActual, { enfermo: !getDia(fechaActual).enfermo });
     renderEnfermo();
+  });
+
+  // ==================== FONDO DE PANTALLA ====================
+  // Dibuja en un <canvas> del tamaño de tu pantalla un degradado con tus datos.
+  // El tercio de arriba se deja libre para el reloj de la pantalla de bloqueo.
+  const WALL_GRADS = {
+    mar: { nombre: "Mar", colores: ["#0b1a2e", "#1d3a5f", "#7a2430"] },
+    atardecer: { nombre: "Atardecer", colores: ["#12263f", "#c62a2f", "#e0701e"] },
+    paja: { nombre: "Sombrero", colores: ["#c62a2f", "#e0701e", "#e8b931"] },
+    robin: { nombre: "Noche", colores: ["#0b1a2e", "#3b2a63", "#6b4c9a"] }
+  };
+  const WALL_ANIMO = ["#e0464b", "#f08a3a", "#f2c94c", "#8fd18a", "#3fbf7f"];
+  const MESES_LETRA = ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+  function wallTamano() {
+    const dpr = window.devicePixelRatio || 1;
+    let w = Math.round(Math.min(screen.width, screen.height) * dpr);
+    let h = Math.round(Math.max(screen.width, screen.height) * dpr);
+    if (w < 720 || h / w < 1.6) { w = 1080; h = 2400; } // compu o tablet: tamaño de celular típico
+    if (w > 1440) { h = Math.round(h * 1440 / w); w = 1440; }
+    return { w: w, h: h };
+  }
+
+  function rectRedondo(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function dibujarWall(canvas) {
+    const op = datos.config.wall;
+    const t = wallTamano();
+    canvas.width = t.w; canvas.height = t.h;
+    const W = t.w, H = t.h, u = W / 1080;
+    const c = canvas.getContext("2d");
+    const fuente = function (px, peso) { return (peso || "600") + " " + Math.round(px * u) + "px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"; };
+
+    // Degradado diagonal + un brillo suave arriba
+    const g = WALL_GRADS[op.grad] || WALL_GRADS.mar;
+    const lin = c.createLinearGradient(0, 0, W * 0.35, H);
+    lin.addColorStop(0, g.colores[0]); lin.addColorStop(0.55, g.colores[1]); lin.addColorStop(1, g.colores[2]);
+    c.fillStyle = lin; c.fillRect(0, 0, W, H);
+    const rad = c.createRadialGradient(W * 0.8, H * 0.12, 0, W * 0.8, H * 0.12, W * 0.9);
+    rad.addColorStop(0, "rgba(255,255,255,0.16)"); rad.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = rad; c.fillRect(0, 0, W, H);
+
+    const hoyF = hoy();
+    const m = 80 * u;
+    // Partes del panel: cada una dice su alto y cómo dibujarse.
+    const partes = [];
+
+    if (op.anio) {
+      const anio = hoyF.slice(0, 4);
+      const etiqueta = 34 * u;
+      const celda = (W - 2 * m - 2 * 40 * u - etiqueta) / 31;
+      const hueco = celda * 0.2;
+      partes.push({ alto: 60 * u + 12 * celda + 70 * u, dibujar: function (x, y) {
+        c.fillStyle = "#fff"; c.font = fuente(38, "700"); c.textBaseline = "top";
+        c.fillText(anio + " · cómo te has sentido", x, y);
+        const y0 = y + 64 * u;
+        for (let mes = 0; mes < 12; mes++) {
+          c.fillStyle = "rgba(255,255,255,0.6)"; c.font = fuente(22, "700"); c.textBaseline = "middle";
+          c.fillText(MESES_LETRA[mes], x, y0 + mes * celda + celda / 2);
+          const diasMes = new Date(Number(anio), mes + 1, 0).getDate();
+          for (let d = 1; d <= diasMes; d++) {
+            const f = anio + "-" + String(mes + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+            const a = (datos.dias[f] || {}).animo;
+            const cx = x + etiqueta + (d - 1) * celda, cy = y0 + mes * celda;
+            c.fillStyle = a ? WALL_ANIMO[a - 1] : f <= hoyF ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.06)";
+            rectRedondo(c, cx, cy, celda - hueco, celda - hueco, (celda - hueco) * 0.28);
+            c.fill();
+            if (f === hoyF) { c.strokeStyle = "#fff"; c.lineWidth = 3 * u; c.stroke(); }
+          }
+        }
+        // Leyenda
+        let lx = x + etiqueta, ly = y0 + 12 * celda + 22 * u;
+        c.font = fuente(22, "600"); c.textBaseline = "middle";
+        c.fillStyle = "rgba(255,255,255,0.7)"; c.fillText("Mal", lx, ly + 11 * u);
+        lx += c.measureText("Mal").width + 12 * u;
+        WALL_ANIMO.forEach(function (col) {
+          c.fillStyle = col; rectRedondo(c, lx, ly, 22 * u, 22 * u, 6 * u); c.fill(); lx += 30 * u;
+        });
+        c.fillStyle = "rgba(255,255,255,0.7)"; c.fillText("Bien", lx + 4 * u, ly + 11 * u);
+      } });
+    }
+
+    const lineas = [];
+    if (op.gym && datos.rutina.dias.length) {
+      const hizoHoy = !!getDia(hoyF).entreno;
+      const sug = diaSugerido(hizoHoy ? sumarDias(hoyF, 1) : hoyF);
+      if (sug) lineas.push({ t: "🏋️ " + (hizoHoy ? "Mañana: " : "Hoy: ") + sug.dia.nombre, grande: true });
+    }
+    if (op.rachas) {
+      const r = function (fn) { return racha(hoyF, fn); };
+      const partesR = [
+        ["🔥 Gym", r(function (d) { return d.gym; })],
+        ["☀️ Skin", r(function (d) { return d.skinAm; })],
+        ["📸 Foto", r(function (d) { return d.foto; })]
+      ].map(function (x) { return x[0] + " " + x[1]; });
+      lineas.push({ t: partesR.join("   ·   ") });
+    }
+    let barraPeso = null;
+    if (op.peso && datos.config.metaPeso) {
+      const actual = ultimoPeso("0000-01-01", hoyF);
+      if (actual) {
+        const meta = datos.config.metaPeso;
+        const fechasPeso = Object.keys(datos.dias).filter(function (f) { return datos.dias[f].peso; }).sort();
+        const inicio = datos.dias[fechasPeso[0]].peso;
+        const falta = Math.round(Math.abs(actual - meta) * 10) / 10;
+        lineas.push({ t: "⚖️ " + actual + " kg  →  meta " + meta + " kg" + (falta ? "  (faltan " + falta + ")" : "  ✔") });
+        barraPeso = inicio !== meta ? Math.max(0, Math.min(1, (inicio - actual) / (inicio - meta))) : 1;
+      }
+    }
+    if (lineas.length) {
+      // Parte cada línea en renglones que quepan (máximo 2) para que no se corte.
+      const anchoTexto = W - 2 * m - 2 * 40 * u;
+      const renglones = [];
+      lineas.forEach(function (l) {
+        c.font = fuente(l.grande ? 36 : 32, l.grande ? "700" : "600");
+        const palabras = l.t.split(" ");
+        let actual = "";
+        const salida = [];
+        palabras.forEach(function (w) {
+          const prueba = actual ? actual + " " + w : w;
+          if (c.measureText(prueba).width > anchoTexto && actual) { salida.push(actual); actual = w; }
+          else actual = prueba;
+        });
+        salida.push(actual);
+        if (salida.length > 2) { salida[1] = salida.slice(1).join(" "); salida.length = 2; }
+        salida.forEach(function (txt, i) {
+          c.font = fuente(l.grande ? 36 : 32, l.grande ? "700" : "600");
+          while (c.measureText(txt).width > anchoTexto && txt.length > 4) txt = txt.slice(0, -2) + "…";
+          renglones.push({ t: (i ? "      " : "") + txt, grande: l.grande, alto: (i < salida.length - 1 ? 46 : l.grande ? 62 : 54) * u });
+        });
+      });
+      partes.push({ alto: renglones.reduce(function (s, l) { return s + l.alto; }, 0) + (barraPeso !== null ? 34 * u : 0), dibujar: function (x, y, ancho) {
+        c.textBaseline = "top";
+        renglones.forEach(function (l) {
+          c.fillStyle = "#fff"; c.font = fuente(l.grande ? 36 : 32, l.grande ? "700" : "600");
+          c.fillText(l.t, x, y);
+          y += l.alto;
+        });
+        if (barraPeso !== null) {
+          c.fillStyle = "rgba(255,255,255,0.18)"; rectRedondo(c, x, y, ancho, 14 * u, 7 * u); c.fill();
+          c.fillStyle = "#e8b931"; rectRedondo(c, x, y, Math.max(14 * u, ancho * barraPeso), 14 * u, 7 * u); c.fill();
+        }
+      } });
+    }
+
+    // Panel translúcido con todo lo de arriba
+    const pad = 40 * u, sep = 36 * u;
+    const altoPanel = partes.reduce(function (s, p) { return s + p.alto; }, 0) + sep * Math.max(0, partes.length - 1) + 2 * pad;
+    let y = Math.min(H * 0.4, Math.max(H * 0.3, H - altoPanel - H * 0.1));
+    if (partes.length) {
+      c.fillStyle = "rgba(0,0,0,0.28)";
+      rectRedondo(c, m, y, W - 2 * m, altoPanel, 36 * u); c.fill();
+      c.strokeStyle = "rgba(255,255,255,0.12)"; c.lineWidth = 2 * u; c.stroke();
+      let yy = y + pad;
+      partes.forEach(function (p) { p.dibujar(m + pad, yy, W - 2 * m - 2 * pad); yy += p.alto + sep; });
+      y += altoPanel;
+    }
+    // Firma
+    c.fillStyle = "rgba(255,255,255,0.55)"; c.font = fuente(24, "600"); c.textBaseline = "top"; c.textAlign = "center";
+    c.fillText("🐻 Kuma Day · " + fechaCorta(hoyF), W / 2, (partes.length ? y : H * 0.4) + 28 * u);
+    c.textAlign = "left";
+  }
+
+  function wallBlob() {
+    const canvas = document.createElement("canvas");
+    dibujarWall(canvas);
+    return new Promise(function (ok) { canvas.toBlob(ok, "image/png"); });
+  }
+
+  function renderWallAjustes() {
+    const op = datos.config.wall;
+    const cont = $("wall-grads");
+    cont.innerHTML = "";
+    Object.keys(WALL_GRADS).forEach(function (k) {
+      const g = WALL_GRADS[k];
+      const b = el("button", { type: "button", className: "wall-grad" + (op.grad === k ? " activo" : "") }, [
+        el("span", { className: "wall-muestra" }), el("small", { textContent: g.nombre })
+      ]);
+      b.firstChild.style.background = "linear-gradient(160deg," + g.colores.join(",") + ")";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", op.grad === k ? "true" : "false");
+      b.addEventListener("click", function () { op.grad = k; guardar(); renderWallAjustes(); });
+      cont.append(b);
+    });
+    ["anio", "gym", "rachas", "peso"].forEach(function (k) { $("wall-" + k).checked = !!op[k]; });
+    $("wall-compartir").hidden = !(navigator.canShare && navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] }));
+    dibujarWall($("wall-canvas"));
+  }
+  ["anio", "gym", "rachas", "peso"].forEach(function (k) {
+    $("wall-" + k).addEventListener("change", function (e) {
+      datos.config.wall[k] = e.target.checked;
+      guardar();
+      dibujarWall($("wall-canvas"));
+    });
+  });
+  $("wall-descargar").addEventListener("click", function () {
+    wallBlob().then(function (b) { descargar("kuma-day-fondo-" + hoy() + ".png", b, "image/png"); });
+  });
+  $("wall-compartir").addEventListener("click", function () {
+    wallBlob().then(function (b) {
+      return navigator.share({ files: [new File([b], "kuma-day-fondo.png", { type: "image/png" })] });
+    }).catch(function () { /* cancelaste */ });
+  });
+
+  // ==================== TARJETAS DE HOY: ORDEN, OCULTAR Y ENCOGER ====================
+  let colapsoPara = null;          // fecha para la que ya se decidió qué tarjetas encoger
+  let colapsadas = {};             // { idTarjeta: true }
+
+  // ¿Ya llenaste esta tarjeta hoy?
+  function tarjetaLlena(id, dia) {
+    switch (id) {
+      case "animo": return !!dia.animo;
+      case "diario": return !!(dia.diario || "").trim();
+      case "foto": return !!dia.foto;
+      case "trabajo": return !!(dia.entrada && dia.salida);
+      case "sueno": return !!(dia.dormir && dia.despertar);
+      case "gym": return !!(dia.gym || entrenoTieneSeries(dia.entreno) || (dia.entreno && dia.entreno.descanso));
+      case "skin": return !!(dia.skinAm && dia.skinPm);
+      case "habitos": return datos.config.habitos.length > 0 && datos.config.habitos.every(function (h) { return dia.habitos[h.id]; });
+      case "dinero": return movimientosDe(fechaActual).length > 0;
+      default: return false;
+    }
+  }
+
+  function renderTarjetas(dia) {
+    const cfg = datos.config;
+    const panel = $("tab-hoy");
+    const fin = $("hoy-ordenar");
+    // Al abrir Hoy o cambiar de día: las que ya llenaste empiezan encogidas.
+    if (colapsoPara !== fechaActual) {
+      colapsadas = {};
+      if (cfg.encogerLlenas) cfg.tarjetas.forEach(function (id) { if (tarjetaLlena(id, dia)) colapsadas[id] = true; });
+      colapsoPara = fechaActual;
+    }
+    cfg.tarjetas.forEach(function (id) {
+      const card = panel.querySelector('[data-tarjeta="' + id + '"]');
+      if (!card) return;
+      panel.insertBefore(card, fin);
+      card.classList.toggle("oculta", cfg.tarjetasOcultas.includes(id));
+      card.classList.toggle("colapsada", !!colapsadas[id]);
+      const h2 = card.querySelector("h2");
+      let marca = h2.querySelector(".tarjeta-marca");
+      if (!marca) {
+        marca = el("span", { className: "tarjeta-marca" });
+        h2.append(marca);
+        h2.setAttribute("role", "button");
+        h2.tabIndex = 0;
+        const alternar = function (e) {
+          if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          colapsadas[id] = !colapsadas[id];
+          card.classList.toggle("colapsada", colapsadas[id]);
+          h2.setAttribute("aria-expanded", colapsadas[id] ? "false" : "true");
+        };
+        h2.addEventListener("click", alternar);
+        h2.addEventListener("keydown", alternar);
+      }
+      h2.setAttribute("aria-expanded", colapsadas[id] ? "false" : "true");
+      card.classList.toggle("llena", tarjetaLlena(id, dia));
+    });
+  }
+
+  function renderCfgTarjetas() {
+    const cfg = datos.config;
+    const ul = $("cfg-tarjetas");
+    ul.innerHTML = "";
+    cfg.tarjetas.forEach(function (id, i) {
+      const visible = el("input", { type: "checkbox", checked: !cfg.tarjetasOcultas.includes(id) });
+      visible.setAttribute("aria-label", "Mostrar " + TARJETAS[id]);
+      visible.addEventListener("change", function () {
+        cfg.tarjetasOcultas = cfg.tarjetasOcultas.filter(function (x) { return x !== id; });
+        if (!visible.checked) cfg.tarjetasOcultas.push(id);
+        guardar();
+        renderCfgTarjetas();
+      });
+      const mover = function (paso) {
+        const j = i + paso;
+        if (j < 0 || j >= cfg.tarjetas.length) return;
+        cfg.tarjetas.splice(j, 0, cfg.tarjetas.splice(i, 1)[0]);
+        guardar();
+        renderCfgTarjetas();
+        ul.children[j].querySelector(paso < 0 ? ".mover-arriba" : ".mover-abajo").focus();
+      };
+      const arriba = el("button", { type: "button", className: "btn-icon mover-arriba", textContent: "▲", disabled: i === 0 });
+      arriba.setAttribute("aria-label", "Subir " + TARJETAS[id]);
+      arriba.addEventListener("click", function () { mover(-1); });
+      const abajo = el("button", { type: "button", className: "btn-icon mover-abajo", textContent: "▼", disabled: i === cfg.tarjetas.length - 1 });
+      abajo.setAttribute("aria-label", "Bajar " + TARJETAS[id]);
+      abajo.addEventListener("click", function () { mover(1); });
+      ul.append(el("li", { className: visible.checked ? "" : "apagada" }, [
+        el("label", {}, [visible, el("span", { textContent: TARJETAS[id] })]), arriba, abajo
+      ]));
+    });
+    $("cfg-encoger").checked = !!cfg.encogerLlenas;
+  }
+  $("cfg-encoger").addEventListener("change", function (e) {
+    datos.config.encogerLlenas = e.target.checked;
+    guardar();
+  });
+  $("hoy-ordenar").addEventListener("click", function () {
+    mostrarTab("ajustes");
+    $("cfg-tarjetas-card").scrollIntoView({ block: "start" });
   });
 
   // Avisos en la parte de arriba de "Hoy"
@@ -2356,6 +2693,8 @@
 
   function renderAjustesExtras() {
     const cfg = datos.config;
+    renderCfgTarjetas();
+    renderWallAjustes();
     document.querySelectorAll('input[name="tema"]').forEach(function (r) { r.checked = r.value === cfg.tema; });
     $("recordatorio-hora").value = cfg.recordatorio.hora || "";
     $("recordatorio-app").checked = !!cfg.recordatorio.app;
