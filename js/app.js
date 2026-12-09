@@ -1420,9 +1420,21 @@
       return f < fecha && datos.dias[f].entreno && datos.dias[f].entreno.rutinaDiaId;
     }).sort();
     if (!previas.length) return { dia: dias[0], despuesDe: null };
+    const siguiente = function (id) {
+      const i = dias.findIndex(function (d) { return d.id === id; });
+      return dias[(i + 1) % dias.length];
+    };
     const ult = datos.dias[previas[previas.length - 1]].entreno;
-    const i = dias.findIndex(function (d) { return d.id === ult.rutinaDiaId; });
-    return { dia: dias[(i + 1) % dias.length], despuesDe: ult.nombreDia };
+    // Si cambiaste el día que tocaba (p. ej. descansaste en vez de hacer Espalda), el que saltaste va primero.
+    if (ult.cambioDe && ult.cambioDe !== ult.rutinaDiaId && diaRutina(ult.cambioDe)) {
+      return { dia: diaRutina(ult.cambioDe), despuesDe: ult.nombreDia, pendiente: true };
+    }
+    // Y ya que lo recuperaste, sigue después del día que adelantaste.
+    const ant = previas.length > 1 ? datos.dias[previas[previas.length - 2]].entreno : null;
+    if (ant && ant.cambioDe && ant.cambioDe === ult.rutinaDiaId && diaRutina(ant.rutinaDiaId)) {
+      return { dia: siguiente(ant.rutinaDiaId), despuesDe: ult.nombreDia };
+    }
+    return { dia: siguiente(ult.rutinaDiaId), despuesDe: ult.nombreDia };
   }
 
   let gymEleccion = { fecha: "", id: "" }; // día de rutina elegido en pantalla, antes de registrar algo
@@ -1456,7 +1468,8 @@
 
     const sug = diaSugerido(fechaActual);
     $("gym-sugerencia").textContent = !ent && sug && sug.despuesDe && sug.dia.id === elegido
-      ? "Te toca este porque lo último que registraste fue " + sug.despuesDe + "."
+      ? (sug.pendiente ? "Te toca este porque lo cambiaste por " + sug.despuesDe + " la última vez."
+        : "Te toca este porque lo último que registraste fue " + sug.despuesDe + ".")
       : "";
 
     renderEjercicios(elegido);
@@ -1542,7 +1555,7 @@
     const dia = getDia(fechaActual);
     const ent = dia.entreno && dia.entreno.rutinaDiaId === rd.id
       ? JSON.parse(JSON.stringify(dia.entreno))
-      : { ejercicios: {} };
+      : { ejercicios: {}, cambioDe: gymEleccion.fecha === fechaActual && gymEleccion.id === rd.id ? gymEleccion.cambioDe || null : null };
     ent.rutinaDiaId = rd.id;
     ent.nombreDia = rd.nombre;
     const reg = ent.ejercicios[ej.id] || { nombre: ej.nombre, series: [] };
@@ -1566,8 +1579,17 @@
         return;
       }
     }
-    if (ent) setDia(fechaActual, { entreno: null });
-    gymEleccion = { fecha: fechaActual, id: id };
+    // Si eliges otro día distinto al que tocaba, se recuerda para dártelo después.
+    const sug = diaSugerido(fechaActual);
+    const cambioDe = sug && id && sug.dia.id !== id ? sug.dia.id : null;
+    const rd = diaRutina(id);
+    if (rd && (rd.descanso || !rd.ejercicios.length)) {
+      // El descanso se guarda de una vez (no hay series que registrar).
+      setDia(fechaActual, { entreno: { rutinaDiaId: rd.id, nombreDia: rd.nombre, ejercicios: {}, descanso: true, cambioDe: cambioDe } });
+    } else if (ent) {
+      setDia(fechaActual, { entreno: null });
+    }
+    gymEleccion = { fecha: fechaActual, id: id, cambioDe: cambioDe };
     renderGym();
   });
   $("gym-dia-anterior").addEventListener("click", function () { fechaActual = sumarDias(fechaActual, -1); renderGym(); });
@@ -1821,7 +1843,8 @@
       $("gym-abrir").textContent = "Ver entrenamiento";
     } else {
       const sug = datos.rutina.dias.length ? diaSugerido(fechaActual) : null;
-      if (sug) res.append(el("p", { className: "hint", textContent: "Te toca: " + sug.dia.nombre }));
+      if (ent && ent.descanso) res.append(el("p", { className: "resultado", textContent: "😴 " + ent.nombreDia }));
+      else if (sug) res.append(el("p", { className: "hint", textContent: "Te toca: " + sug.dia.nombre }));
       $("gym-abrir").textContent = "🏋️ Registrar entrenamiento";
     }
     renderTarjetas(dia);
@@ -1992,7 +2015,7 @@
 
     const lineas = [];
     if (op.gym && datos.rutina.dias.length) {
-      const hizoHoy = entrenoTieneSeries(getDia(hoyF).entreno);
+      const hizoHoy = !!getDia(hoyF).entreno;
       const sug = diaSugerido(hizoHoy ? sumarDias(hoyF, 1) : hoyF);
       if (sug) lineas.push({ t: "🏋️ " + (hizoHoy ? "Mañana: " : "Hoy toca: ") + sug.dia.nombre, grande: true });
     }
@@ -2124,7 +2147,7 @@
       case "foto": return !!dia.foto;
       case "trabajo": return !!(dia.entrada && dia.salida);
       case "sueno": return !!(dia.dormir && dia.despertar);
-      case "gym": return !!(dia.gym || entrenoTieneSeries(dia.entreno));
+      case "gym": return !!(dia.gym || entrenoTieneSeries(dia.entreno) || (dia.entreno && dia.entreno.descanso));
       case "skin": return !!(dia.skinAm && dia.skinPm);
       case "habitos": return datos.config.habitos.length > 0 && datos.config.habitos.every(function (h) { return dia.habitos[h.id]; });
       case "dinero": return movimientosDe(fechaActual).length > 0;
