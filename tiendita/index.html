@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a7a">
+<title>La Tiendita</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/tiendita.svg">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <img src="icons/tiendita.svg" alt="">
+  <h1 id="nombre-tienda">La Tiendita</h1>
+  <span class="hoy-total" id="hoy-total" title="Vendido hoy"></span>
+</header>
+
+<main class="container">
+
+  <!-- ==================== VENDER ==================== -->
+  <section class="tab-panel" id="tab-vender">
+    <input type="search" id="buscar" class="buscar" placeholder="🔎 Buscar producto…" autocomplete="off">
+    <div class="chips" id="cats-vender"></div>
+    <div class="grid-productos" id="grid-productos"></div>
+    <button type="button" class="btn-libre" id="btn-libre">＋ Cobrar otra cosa (escribir precio)</button>
+  </section>
+
+  <!-- ==================== VENTAS ==================== -->
+  <section class="tab-panel" id="tab-ventas" hidden>
+    <div class="fecha-nav">
+      <button type="button" class="btn-icon" id="dia-anterior" aria-label="Día anterior">◀</button>
+      <input type="date" id="fecha-ventas">
+      <button type="button" class="btn-icon" id="dia-siguiente" aria-label="Día siguiente">▶</button>
+    </div>
+    <div class="resumen" id="resumen-dia"></div>
+    <div class="card">
+      <h2>Últimos 7 días</h2>
+      <div class="barras" id="barras-semana"></div>
+    </div>
+    <div class="card">
+      <h2>Lo que más se vendió</h2>
+      <ol class="top" id="top-dia"></ol>
+    </div>
+    <div class="card">
+      <h2>Ventas del día</h2>
+      <ul class="lista-ventas" id="lista-ventas"></ul>
+    </div>
+  </section>
+
+  <!-- ==================== PRODUCTOS ==================== -->
+  <section class="tab-panel" id="tab-productos" hidden>
+    <div class="card aviso" id="por-surtir" hidden></div>
+    <button type="button" class="btn btn-grande" id="btn-nuevo-producto">＋ Agregar producto</button>
+    <div id="lista-productos"></div>
+  </section>
+
+  <!-- ==================== FIADO ==================== -->
+  <section class="tab-panel" id="tab-fiado" hidden>
+    <div class="resumen" id="resumen-fiado"></div>
+    <button type="button" class="btn btn-grande" id="btn-nueva-persona">＋ Agregar persona</button>
+    <ul class="lista-personas" id="lista-personas"></ul>
+  </section>
+
+  <!-- ==================== MÁS ==================== -->
+  <section class="tab-panel" id="tab-mas" hidden>
+    <div class="card">
+      <h2>Nombre de la tienda</h2>
+      <input type="text" id="input-nombre" maxlength="40">
+    </div>
+    <div class="card">
+      <h2>Copia de seguridad</h2>
+      <p class="hint">Todo se guarda solo en este celular. Descarga una copia de vez en cuando (por ejemplo cada semana) y guárdala en WhatsApp o Drive por si se pierde o cambia el celular.</p>
+      <button type="button" class="btn" id="btn-exportar">⬇️ Descargar copia</button>
+      <label class="btn btn-secundario">⬆️ Cargar copia
+        <input type="file" id="input-importar" accept="application/json,.json" hidden>
+      </label>
+    </div>
+    <div class="card">
+      <h2>Empezar de cero</h2>
+      <p class="hint">Borra todas las ventas y los fiados. Los productos se quedan.</p>
+      <button type="button" class="btn btn-peligro" id="btn-borrar-ventas">Borrar ventas y fiados</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- Barra del carrito -->
+<div class="carrito-barra" id="carrito-barra" hidden>
+  <button type="button" class="carrito-ver" id="carrito-ver">
+    🛒 <span id="carrito-cuenta"></span>
+  </button>
+  <button type="button" class="carrito-cobrar" id="carrito-cobrar">Cobrar <strong id="carrito-total"></strong></button>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button type="button" data-tab="vender" class="activo"><span>🛒</span>Vender</button>
+  <button type="button" data-tab="ventas"><span>📊</span>Ventas</button>
+  <button type="button" data-tab="productos"><span>🍬</span>Productos</button>
+  <button type="button" data-tab="fiado"><span>📒</span>Fiado</button>
+  <button type="button" data-tab="mas"><span>⚙️</span>Más</button>
+</nav>
+
+<!-- ============ Diálogos ============ -->
+
+<dialog id="dlg-carrito">
+  <form method="dialog">
+    <h2>Carrito</h2>
+    <ul class="carrito-lista" id="carrito-lista"></ul>
+    <p class="total-grande">Total: <span id="carrito-total-2"></span></p>
+    <div class="botones">
+      <button type="button" class="btn btn-secundario" id="btn-vaciar">Vaciar</button>
+      <button type="submit" class="btn">Seguir vendiendo</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-cobrar">
+  <form method="dialog" id="form-cobrar">
+    <h2>Cobrar</h2>
+    <p class="total-grande">Total: <span id="cobrar-total"></span></p>
+    <p class="hint">¿Con cuánto pagó?</p>
+    <div class="billetes" id="billetes"></div>
+    <input type="number" inputmode="decimal" min="0" step="0.5" id="cobrar-pago" placeholder="Otra cantidad">
+    <p class="cambio" id="cobrar-cambio"></p>
+    <div class="botones">
+      <button type="button" class="btn btn-secundario" id="btn-cancelar-cobro">Cancelar</button>
+      <button type="button" class="btn btn-fiar" id="btn-fiar">📒 Fiar</button>
+      <button type="button" class="btn btn-ok" id="btn-confirmar-cobro">✔ Listo</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-fiar">
+  <form method="dialog" id="form-fiar">
+    <h2>¿A quién se le fía?</h2>
+    <ul class="lista-elegir" id="fiar-personas"></ul>
+    <input type="text" id="fiar-nueva" placeholder="O escribe un nombre nuevo" maxlength="40">
+    <div class="botones">
+      <button type="button" class="btn btn-secundario" id="btn-cancelar-fiar">Cancelar</button>
+      <button type="submit" class="btn btn-fiar">Fiar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-libre">
+  <form method="dialog" id="form-libre">
+    <h2>Cobrar otra cosa</h2>
+    <label>¿Qué es? (opcional)
+      <input type="text" id="libre-nombre" placeholder="Ej. Refresco" maxlength="40">
+    </label>
+    <label>Precio
+      <input type="number" inputmode="decimal" min="0.5" step="0.5" id="libre-precio" required>
+    </label>
+    <div class="botones">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn">Agregar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-producto">
+  <form method="dialog" id="form-producto">
+    <h2 id="producto-titulo">Producto</h2>
+    <label>Nombre
+      <input type="text" id="prod-nombre" required maxlength="40">
+    </label>
+    <div class="fila">
+      <label>Precio de venta
+        <input type="number" inputmode="decimal" min="0" step="0.5" id="prod-precio" required>
+      </label>
+      <label>Costo (opcional)
+        <input type="number" inputmode="decimal" min="0" step="0.5" id="prod-costo" placeholder="Lo que te cuesta">
+      </label>
+    </div>
+    <div class="fila">
+      <label>Tipo
+        <select id="prod-cat"></select>
+      </label>
+      <label>Dibujito
+        <input type="text" id="prod-emoji" maxlength="4" placeholder="🍬">
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="prod-contar"> Llevar la cuenta de cuántos quedan</label>
+    <div class="fila" id="prod-stock-fila">
+      <label>Cuántos hay
+        <input type="number" inputmode="numeric" min="0" step="1" id="prod-stock">
+      </label>
+      <label>Avisar cuando queden
+        <input type="number" inputmode="numeric" min="0" step="1" id="prod-minimo">
+      </label>
+    </div>
+    <div class="botones">
+      <button type="button" class="btn btn-peligro" id="btn-borrar-producto">Borrar</button>
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-surtir">
+  <form method="dialog" id="form-surtir">
+    <h2 id="surtir-titulo">Llegó mercancía</h2>
+    <p class="hint" id="surtir-info"></p>
+    <label>¿Cuántos llegaron?
+      <input type="number" inputmode="numeric" min="1" step="1" id="surtir-cant" required>
+    </label>
+    <div class="botones">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn">Sumar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-persona">
+  <form method="dialog" id="form-persona">
+    <h2 id="persona-titulo"></h2>
+    <p class="total-grande" id="persona-saldo"></p>
+    <div class="fila">
+      <label>Cantidad
+        <input type="number" inputmode="decimal" min="0.5" step="0.5" id="persona-monto">
+      </label>
+      <label>Nota (opcional)
+        <input type="text" id="persona-nota" maxlength="60" placeholder="Ej. 2 Cheetos">
+      </label>
+    </div>
+    <div class="botones">
+      <button type="button" class="btn btn-fiar" id="btn-agregar-deuda">📒 Le fié</button>
+      <button type="button" class="btn btn-ok" id="btn-abono">💵 Me pagó</button>
+    </div>
+    <h3>Historial</h3>
+    <ul class="historial" id="persona-historial"></ul>
+    <div class="botones">
+      <button type="button" class="btn btn-peligro" id="btn-borrar-persona">Borrar persona</button>
+      <button type="submit" class="btn btn-secundario">Cerrar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
