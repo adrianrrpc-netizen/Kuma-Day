@@ -21,11 +21,21 @@
 <main class="container">
 
   <!-- ==================== VENDER ==================== -->
-  <section class="tab-panel" id="tab-vender">
-    <input type="search" id="buscar" class="buscar" placeholder="🔎 Buscar producto…" autocomplete="off">
-    <div class="chips" id="cats-vender"></div>
-    <div class="grid-productos" id="grid-productos"></div>
-    <button type="button" class="btn-libre" id="btn-libre">＋ Cobrar otra cosa (escribir precio)</button>
+  <section class="tab-panel vender" id="tab-vender">
+    <div class="vender-productos">
+      <input type="search" id="buscar" class="buscar" placeholder="🔎 Buscar producto…" autocomplete="off">
+      <div class="chips" id="cats-vender"></div>
+      <div class="grid-productos" id="grid-productos"></div>
+      <button type="button" class="btn-libre" id="btn-libre">＋ Cobrar otra cosa (escribir precio)</button>
+    </div>
+    <aside class="panel-carrito">
+      <h2>🛒 Venta actual</h2>
+      <ul class="carrito-lista" id="panel-lista"></ul>
+      <p class="total-grande">Total: <span id="panel-total"></span></p>
+      <button type="button" class="btn btn-cobrar" id="panel-cobrar">Cobrar <kbd>Enter</kbd></button>
+      <button type="button" class="btn btn-secundario" id="panel-vaciar">Vaciar</button>
+      <p class="hint atajos">Atajos: escribe para buscar y <kbd>Enter</kbd> agrega el primero · <kbd>Enter</kbd> con la búsqueda vacía cobra · <kbd>Esc</kbd> cierra ventanas</p>
+    </aside>
   </section>
 
   <!-- ==================== VENTAS ==================== -->
@@ -95,7 +105,7 @@
   <button type="button" class="carrito-cobrar" id="carrito-cobrar">Cobrar <strong id="carrito-total"></strong></button>
 </div>
 
-<nav class="tabs" id="tabs">
+<nav class="tabs" id="tabs" aria-label="Secciones">
   <button type="button" data-tab="vender" class="activo"><span>🛒</span>Vender</button>
   <button type="button" data-tab="ventas"><span>📊</span>Ventas</button>
   <button type="button" data-tab="productos"><span>🍬</span>Productos</button>

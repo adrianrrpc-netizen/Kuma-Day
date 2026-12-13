@@ -156,11 +156,7 @@
   }
 
   function pintarGrid() {
-    var q = $("buscar").value.trim().toLowerCase();
-    var lista = datos.productos.filter(function (p) {
-      if (q) return p.nombre.toLowerCase().indexOf(q) !== -1;
-      return catActiva === "todo" || p.cat === catActiva;
-    });
+    var lista = filtrados();
     if (!lista.length) {
       $("grid-productos").innerHTML = '<p class="vacio">No hay productos aquí. Agrégalos en 🍬 Productos.</p>';
       return;
@@ -212,31 +208,73 @@
     var n = piezasCarrito();
     $("carrito-cuenta").textContent = n + (n === 1 ? " cosa" : " cosas");
     $("carrito-total").textContent = dinero(totalCarrito());
+    pintarListaCarrito();
   }
 
+  // La misma lista se pinta en la ventanita (celular) y en el panel de la derecha (computadora).
   function pintarListaCarrito() {
-    $("carrito-lista").innerHTML = carrito.map(function (l, i) {
+    var html = carrito.map(function (l, i) {
       return '<li><span class="n">' + esc(l.nombre) + "</span>" +
         '<button type="button" class="menos" data-i="' + i + '" aria-label="Quitar uno">−</button>' +
         '<span class="c">' + l.cant + "</span>" +
         '<button type="button" class="mas" data-i="' + i + '" aria-label="Agregar uno">+</button>' +
         '<span class="s">' + dinero(l.precio * l.cant) + "</span></li>";
-    }).join("") || '<li class="vacio">Vacío</li>';
-    $("carrito-total-2").textContent = dinero(totalCarrito());
+    }).join("");
+    $("carrito-lista").innerHTML = html || '<li class="vacio">Vacío</li>';
+    $("panel-lista").innerHTML = html || '<li class="vacio">Toca un producto para empezar</li>';
+    $("carrito-total-2").textContent = $("panel-total").textContent = dinero(totalCarrito());
+    $("panel-cobrar").disabled = $("panel-vaciar").disabled = !carrito.length;
   }
 
-  $("carrito-ver").addEventListener("click", function () { pintarListaCarrito(); $("dlg-carrito").showModal(); });
-  $("carrito-lista").addEventListener("click", function (e) {
+  function cambiarCantidad(e) {
     var b = e.target.closest("button[data-i]");
     if (!b) return;
     var l = carrito[+b.dataset.i];
     if (b.classList.contains("mas")) l.cant++;
     else if (--l.cant <= 0) carrito.splice(+b.dataset.i, 1);
-    pintarListaCarrito(); pintarGrid(); pintarCarrito();
-    if (!carrito.length) $("dlg-carrito").close();
+    pintarGrid(); pintarCarrito();
+    if (!carrito.length && $("dlg-carrito").open) $("dlg-carrito").close();
+  }
+  function vaciar() {
+    carrito = []; pintarGrid(); pintarCarrito();
+    if ($("dlg-carrito").open) $("dlg-carrito").close();
+  }
+
+  $("carrito-ver").addEventListener("click", function () { $("dlg-carrito").showModal(); });
+  $("carrito-lista").addEventListener("click", cambiarCantidad);
+  $("panel-lista").addEventListener("click", cambiarCantidad);
+  $("btn-vaciar").addEventListener("click", vaciar);
+  $("panel-vaciar").addEventListener("click", vaciar);
+  $("panel-cobrar").addEventListener("click", abrirCobro);
+
+  // ---------- Teclado (computadora) ----------
+  function filtrados() {
+    var q = $("buscar").value.trim().toLowerCase();
+    return datos.productos.filter(function (p) {
+      if (q) return p.nombre.toLowerCase().indexOf(q) !== -1;
+      return catActiva === "todo" || p.cat === catActiva;
+    });
+  }
+  $("buscar").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (this.value.trim()) {
+      var p = filtrados()[0];
+      if (!p) { aviso("No encontré ese producto"); return; }
+      this.value = "";
+      agregarAlCarrito(p.id, p.nombre, p.precio);
+    } else if (carrito.length) {
+      abrirCobro();
+    }
   });
-  $("btn-vaciar").addEventListener("click", function () {
-    carrito = []; pintarGrid(); pintarCarrito(); $("dlg-carrito").close();
+  document.addEventListener("keydown", function (e) {
+    if ($("tab-vender").hidden || document.querySelector("dialog[open]")) return;
+    var t = e.target;
+    var escribiendo = t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA");
+    if (escribiendo || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Enter" && carrito.length && !(t && t.tagName === "BUTTON")) { e.preventDefault(); abrirCobro(); return; }
+    // Cualquier letra o número empieza a buscar.
+    if (e.key.length === 1 && /\S/.test(e.key)) $("buscar").focus();
   });
 
   // Monto libre
@@ -267,7 +305,9 @@
     }).join("");
     pintarCambio();
     $("dlg-cobrar").showModal();
+    if (esCompu()) $("cobrar-pago").focus();
   }
+  function esCompu() { return window.matchMedia("(min-width: 900px) and (pointer: fine)").matches; }
   $("billetes").addEventListener("click", function (e) {
     var b = e.target.closest(".billete");
     if (!b) return;
@@ -291,6 +331,11 @@
     else { el.textContent = "Faltan " + dinero(-dif); el.classList.add("falta"); }
   }
   $("btn-cancelar-cobro").addEventListener("click", function () { $("dlg-cobrar").close(); });
+  // Enter dentro de la ventana de cobro = "Listo".
+  $("form-cobrar").addEventListener("submit", function (e) {
+    e.preventDefault();
+    $("btn-confirmar-cobro").click();
+  });
   $("btn-confirmar-cobro").addEventListener("click", function () {
     if (pagoElegido != null && pagoElegido < totalCarrito()) { aviso("Todavía falta dinero"); return; }
     registrarVenta(null);
@@ -318,6 +363,7 @@
     carrito = [];
     $("buscar").value = "";
     pintarTodo();
+    if (esCompu()) setTimeout(function () { $("buscar").focus(); }, 50);
     aviso(fiadoA ? "📒 Anotado a " + persona(fiadoA).nombre + ": " + dinero(total) : "✔ Venta de " + dinero(total) + " guardada");
   }
 
