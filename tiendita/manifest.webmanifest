@@ -1,0 +1,15 @@
+{
+  "name": "La Tiendita",
+  "short_name": "Tiendita",
+  "description": "Vender, ver lo vendido, cuidar lo que queda y anotar lo fiado.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8fb",
+  "theme_color": "#1f7a7a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
