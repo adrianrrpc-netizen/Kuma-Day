@@ -34,7 +34,7 @@
       <p class="total-grande">Total: <span id="panel-total"></span></p>
       <button type="button" class="btn btn-cobrar" id="panel-cobrar">Cobrar <kbd>Enter</kbd></button>
       <button type="button" class="btn btn-secundario" id="panel-vaciar">Vaciar</button>
-      <p class="hint atajos">Atajos: escribe para buscar y <kbd>Enter</kbd> agrega el primero · <kbd>Enter</kbd> con la búsqueda vacía cobra · <kbd>Esc</kbd> cierra ventanas</p>
+      <p class="hint atajos">Atajos: pasa el lector de código de barras o escribe para buscar, y <kbd>Enter</kbd> agrega el primero · <kbd>Enter</kbd> con la búsqueda vacía cobra · <kbd>Esc</kbd> cierra ventanas</p>
     </aside>
   </section>
 
@@ -193,6 +193,9 @@
         <input type="text" id="prod-emoji" maxlength="4" placeholder="🍬">
       </label>
     </div>
+    <label>Código de barras (opcional: escanéalo aquí)
+      <input type="text" id="prod-codigo" inputmode="numeric" maxlength="32" placeholder="Pasa el lector por el producto" autocomplete="off">
+    </label>
     <label class="check"><input type="checkbox" id="prod-contar"> Llevar la cuenta de cuántos quedan</label>
     <div class="fila" id="prod-stock-fila">
       <label>Cuántos hay

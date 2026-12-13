@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que abra sin internet.
 // Cada vez que cambies algún archivo, sube este número (v2, v3...).
-const VERSION = "tiendita-v2";
+const VERSION = "tiendita-v3";
 
 const ARCHIVOS = [
   "./",

@@ -251,14 +251,16 @@
   function filtrados() {
     var q = $("buscar").value.trim().toLowerCase();
     return datos.productos.filter(function (p) {
-      if (q) return p.nombre.toLowerCase().indexOf(q) !== -1;
+      if (q) return p.nombre.toLowerCase().indexOf(q) !== -1 || (p.codigo && p.codigo === q);
       return catActiva === "todo" || p.cat === catActiva;
     });
   }
   $("buscar").addEventListener("keydown", function (e) {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    if (this.value.trim()) {
+    var texto = this.value.trim();
+    if (/^\d{6,}$/.test(texto)) { escaneado(texto); this.value = ""; return; }
+    if (texto) {
       var p = filtrados()[0];
       if (!p) { aviso("No encontré ese producto"); return; }
       this.value = "";
@@ -267,6 +269,18 @@
       abrirCobro();
     }
   });
+  // El lector de código de barras "escribe" los números y da Enter, como un teclado.
+  function porCodigo(codigo) {
+    return datos.productos.filter(function (p) { return p.codigo === codigo; })[0] || null;
+  }
+  function escaneado(codigo) {
+    var p = porCodigo(codigo);
+    if (p) { agregarAlCarrito(p.id, p.nombre, p.precio); return; }
+    // Código nuevo: se abre "Nuevo producto" con el código ya puesto (Cancelar si fue por error).
+    abrirProducto(null, codigo);
+    aviso("Código nuevo: ponle nombre y precio");
+  }
+
   document.addEventListener("keydown", function (e) {
     if ($("tab-vender").hidden || document.querySelector("dialog[open]")) return;
     var t = e.target;
@@ -306,6 +320,11 @@
     pintarCambio();
     $("dlg-cobrar").showModal();
     if (esCompu()) $("cobrar-pago").focus();
+  }
+  // Al cerrar una ventana en la compu, el cursor regresa al buscador para seguir escaneando.
+  function volverAlBuscador() {
+    if (!esCompu() || $("tab-vender").hidden) return;
+    setTimeout(function () { $("buscar").blur(); $("buscar").focus(); }, 30);
   }
   function esCompu() { return window.matchMedia("(min-width: 900px) and (pointer: fine)").matches; }
   $("billetes").addEventListener("click", function (e) {
@@ -504,6 +523,7 @@
       html += '<div class="grupo"><h2>' + c.emoji + " " + esc(c.nombre) + "</h2>";
       lista.forEach(function (p) {
         var det = [];
+        if (p.codigo) det.push("▮▮ " + p.codigo);
         if (p.costo != null) det.push("Costo " + dinero(p.costo) + " · gana " + dinero(p.precio - p.costo));
         var poco = p.contar && p.stock <= p.minimo;
         if (p.contar) det.push("Quedan " + p.stock);
@@ -528,7 +548,7 @@
   $("prod-contar").addEventListener("change", function () { $("prod-stock-fila").hidden = !this.checked; });
   $("btn-nuevo-producto").addEventListener("click", function () { abrirProducto(null); });
 
-  function abrirProducto(id) {
+  function abrirProducto(id, codigoNuevo) {
     var p = id ? producto(id) : null;
     productoEditando = p;
     $("producto-titulo").textContent = p ? "Editar producto" : "Nuevo producto";
@@ -537,16 +557,30 @@
     $("prod-costo").value = p && p.costo != null ? p.costo : "";
     $("prod-cat").value = p ? p.cat : (catActiva !== "todo" ? catActiva : "dulces");
     $("prod-emoji").value = p ? p.emoji : "";
+    $("prod-codigo").value = p ? (p.codigo || "") : (codigoNuevo || "");
     $("prod-contar").checked = p ? p.contar : false;
     $("prod-stock").value = p ? p.stock : "";
     $("prod-minimo").value = p ? p.minimo : 3;
     $("prod-stock-fila").hidden = !$("prod-contar").checked;
     $("btn-borrar-producto").hidden = !p;
     $("dlg-producto").showModal();
+    if (codigoNuevo) $("prod-nombre").focus();
   }
+  // El lector manda Enter al final: aquí solo pasa al siguiente campo, no guarda.
+  $("prod-codigo").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); $("prod-contar").focus(); }
+  });
 
-  $("form-producto").addEventListener("submit", function () {
+  $("form-producto").addEventListener("submit", function (e) {
+    var codigo = $("prod-codigo").value.trim();
+    var otro = codigo ? porCodigo(codigo) : null;
+    if (otro && otro !== productoEditando) {
+      e.preventDefault();
+      aviso("Ese código ya es de " + otro.nombre);
+      return;
+    }
     var p = productoEditando || { id: nuevoId() };
+    p.codigo = codigo || null;
     p.nombre = $("prod-nombre").value.trim() || "Producto";
     p.precio = num($("prod-precio").value);
     p.costo = $("prod-costo").value === "" ? null : num($("prod-costo").value);
@@ -558,6 +592,7 @@
     if (!productoEditando) datos.productos.push(p);
     guardar(); pintarTodo(); pintarProductos();
     aviso("Guardado");
+    volverAlBuscador();
   });
 
   $("btn-borrar-producto").addEventListener("click", function () {
